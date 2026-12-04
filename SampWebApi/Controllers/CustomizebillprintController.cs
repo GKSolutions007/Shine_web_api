@@ -402,7 +402,7 @@ namespace SampWebApi.Controllers
                     System.Globalization.CultureInfo.InvariantCulture,
                     out decimal ParsedPrice))
                 {
-                    Price = Math.Round(ParsedPrice, 2, MidpointRounding.AwayFromZero);
+                    Price = Math.Round(ParsedPrice, 6, MidpointRounding.AwayFromZero);
                 }
                 if (!objBL.BL_NumericWithDecimal(Price.ToString()))//dtCheck.Rows[0]["Price"].ToString()
                 {
@@ -428,7 +428,7 @@ namespace SampWebApi.Controllers
                     System.Globalization.CultureInfo.InvariantCulture,
                     out decimal ParsedQty))
                 {
-                    Qty = Math.Round(ParsedQty, 2, MidpointRounding.AwayFromZero);
+                    Qty = Math.Round(ParsedQty, 6, MidpointRounding.AwayFromZero);
                 }
                 if (!objBL.BL_NumericWithDecimal(Qty.ToString()))
                 {
@@ -453,7 +453,7 @@ namespace SampWebApi.Controllers
                     System.Globalization.CultureInfo.InvariantCulture,
                     out decimal ParsedDiscAmt))
                 {
-                    DiscAmt = Math.Round(ParsedDiscAmt, 2, MidpointRounding.AwayFromZero);
+                    DiscAmt = Math.Round(ParsedDiscAmt, 6, MidpointRounding.AwayFromZero);
                 }
                 if (!objBL.BL_NumericWithDecimal(DiscAmt.ToString()))
                 {
@@ -478,7 +478,7 @@ namespace SampWebApi.Controllers
                     System.Globalization.CultureInfo.InvariantCulture,
                     out decimal ParsedTaxAmt))
                 {
-                    TaxAmt = Math.Round(ParsedTaxAmt, 2, MidpointRounding.AwayFromZero);
+                    TaxAmt = Math.Round(ParsedTaxAmt, 6, MidpointRounding.AwayFromZero);
                 }
                 if (!objBL.BL_NumericWithDecimal(TaxAmt.ToString()))
                 {
@@ -503,7 +503,7 @@ namespace SampWebApi.Controllers
                     System.Globalization.CultureInfo.InvariantCulture,
                     out decimal ParsedNetAmt))
                 {
-                    NetAmt = Math.Round(ParsedNetAmt, 2, MidpointRounding.AwayFromZero);
+                    NetAmt = Math.Round(ParsedNetAmt, 6, MidpointRounding.AwayFromZero);
                 }
                 if (!objBL.BL_NumericWithDecimal(NetAmt.ToString()))
                 {

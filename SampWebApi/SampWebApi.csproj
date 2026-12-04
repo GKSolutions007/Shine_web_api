@@ -390,6 +390,7 @@
     <Compile Include="Controllers\EInvoiceEwayController.cs" />
     <Compile Include="Controllers\FinancialReportsController.cs" />
     <Compile Include="Controllers\MasterSyncController.cs" />
+    <Compile Include="Controllers\MessageBoxController.cs" />
     <Compile Include="Controllers\MobileDeviceVerifyController.cs" />
     <Compile Include="Controllers\PartyProductAnalticReportController.cs" />
     <Compile Include="Controllers\PrintCustomizeController.cs" />
@@ -405,6 +406,7 @@
     <Compile Include="Import Utility\ImportFieldValidations.cs" />
     <Compile Include="Models\CustomerStockModel.cs" />
     <Compile Include="Models\DeliveryModel.cs" />
+    <Compile Include="Models\MessageBoxModel.cs" />
     <Compile Include="Models\PrintCustomizeModel.cs" />
     <Compile Include="Models\RefreshToken.cs" />
     <Compile Include="Printing\clsExcelOpenreadwrite.cs" />

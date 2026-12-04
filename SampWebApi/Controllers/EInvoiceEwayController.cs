@@ -52,7 +52,8 @@ namespace SampWebApi.Controllers
 
                     for (int i = 0; i < dtRanges.Rows.Count; i++)
                     {
-                        DocValue += "'" + dtRanges.Rows[i][0].ToString() + "',";
+                        //DocValue += "'" + dtRanges.Rows[i][0].ToString() + "',";
+                        DocValue += dtRanges.Rows[i][0].ToString() + ",";
                     }
                 }
                 DataTable DDT = new DataTable();
@@ -514,9 +515,10 @@ namespace SampWebApi.Controllers
 
                         for (int i = 0; i < dtRanges.Rows.Count; i++)
                         {
-                            DocValue += "'" + dtRanges.Rows[i][0].ToString() + "',";
+                            DocValue +=  dtRanges.Rows[i][0].ToString() + ",";
+                            
                         }
-                        string Doc = DocValue.Remove(DocValue.Length - 1);
+                        string Doc = DocValue;//.Remove(DocValue.Length - 1);
                         DataTable dt = bl.BL_ExecuteParamSP("uspUpdateEwayInTrans", 2, Doc, selectedData[0].VehicleNo, selectedData[0].Distance,
                                                         selectedData[0].TransportMode, selectedData[0].TransportType, selectedData[0].TransactionID,
                                                          selectedData[0].TransactionName, selectedData[0].Branch,

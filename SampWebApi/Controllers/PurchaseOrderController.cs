@@ -438,7 +438,22 @@ namespace SampWebApi.Controllers
             }
             return Ok();
         }
-            [HttpPost]
+        [HttpGet]
+        [Route("api/purchaseorder/csr")]
+        public IHttpActionResult Getcustomerstockrequest(string ProductID)
+        {
+            try
+            {
+                DataSet DDT = bl.BL_ExecuteParamSPDataset("uspGetSetPurchaseOrderData", 16, ProductID);
+                return Ok(DDT);
+            }
+            catch (Exception ex)
+            {
+                bl.BL_WriteErrorMsginLog("PurchaseOrder", "purchaseorder/csr", ex.Message);
+            }
+            return Ok();
+        }
+        [HttpPost]
         [Route("api/purchaseorder/save")]
         public IHttpActionResult Save(PurchaseModel listTrans)
         {
