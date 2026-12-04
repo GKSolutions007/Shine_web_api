@@ -112,6 +112,14 @@ namespace SampWebApi.Controllers
                     {
                         lst = ProductOpenImportTemp();
                     }
+                    if (TransID == "11") // Customer Open import
+                    {
+                        lst = CustomerOpeningImportTemp();
+                    }
+                    if (TransID == "12") // Vendor Open import
+                    {
+                        lst = VendorOpeningImportTemp();
+                    }
                     bool ErrorColAlreadyExisist = false;
                     ColumnValidation(lst, ref blResult);
                     if (!blResult)
@@ -151,6 +159,14 @@ namespace SampWebApi.Controllers
                         if (TransID == "10") // Product Open import
                         {
                             lst = ProductOpenImportTempWithErrCol();
+                        }
+                        if (TransID == "11") // Customer Open import
+                        {
+                            lst = CustomerOpeningImportTempWithErrCol();
+                        }
+                        if (TransID == "12") // Vendor Open import
+                        {
+                            lst = VendorOpeningImportTempWithErrCol();
                         }
                         ColumnValidation(lst, ref blResult);
                         ErrorColAlreadyExisist = true;
@@ -1268,6 +1284,7 @@ namespace SampWebApi.Controllers
                                         int correctrid = dtCorrectValues.Rows.Count;
                                         dtCorrectValues.Rows[correctrid - 1]["Code *"] = ProductID;
                                         dtCorrectValues.Rows[correctrid - 1]["Branch Name *"] = BranchID;
+                                        
                                     }
                                     else
                                     {
@@ -1345,7 +1362,251 @@ namespace SampWebApi.Controllers
                                     string Error = "";
                                     objBL.bl_Transaction(1);
                                     DataTable dtResult = objBL.bl_ManageTrans("uspManageProductOpeingImport", UserID, dtProductOpenImport);
-                                    if(dtResult.Rows.Count > 0)
+                                    if (dtResult.Rows.Count > 0)
+                                    {
+                                        NoErrorwhenInsert = false;
+                                        Error = dtResult.Rows[0][0].ToString();
+                                        objBL.bl_Transaction(3);
+                                    }
+                                    else
+                                    {
+                                        objBL.bl_Transaction(2);
+                                    }
+                                    if (!NoErrorwhenInsert)
+                                    {
+                                        MTM.Add(new ImportResults()
+                                        {
+                                            ID = "2",
+                                            Msg = Error,
+                                            FileName = strFileName + strExtension,
+                                            FilePath = strFilePath + strFileName + strExtension,
+                                            Total = Convert.ToString(dtData.Rows.Count),
+                                            Saved = Convert.ToString(dtCorrectValues.Rows.Count),
+                                            UnSaved = Convert.ToString(dtWrongValues.Rows.Count),
+                                        });
+                                    }
+                                    else
+                                    {
+                                        MTM.Add(new ImportResults()
+                                        {
+                                            ID = "0",
+                                            Msg = "Data Saved Successfully.",
+                                            Total = Convert.ToString(dtData.Rows.Count),
+                                            Saved = Convert.ToString(dtCorrectValues.Rows.Count),
+                                            UnSaved = Convert.ToString(dtWrongValues.Rows.Count),
+                                        });
+                                    }
+                                }
+                                else
+                                {
+                                    //strFilePath = AppDomain.CurrentDomain.BaseDirectory + "Error Files\\";
+                                    strFilePath = FPt + "Error Files\\";
+                                    strFileName = TransName + "_Error_" + DateTime.Now.ToString("yyyyMMddHHmmss");
+                                    strSheetName = "Data";
+                                    ExportToExcel(dtWrongValues);
+                                    MTM.Add(new ImportResults()
+                                    {
+                                        ID = "1",
+                                        Msg = "Data Not Saved. Error occured in some documents. See error list in downloads.",
+                                        FileName = strFileName + strExtension,
+                                        FilePath = strFilePath + strFileName + strExtension,
+                                        Total = Convert.ToString(dtData.Rows.Count),
+                                        Saved = Convert.ToString(dtCorrectValues.Rows.Count),
+                                        UnSaved = Convert.ToString(dtWrongValues.Rows.Count),
+                                    });
+                                }
+                                return Ok(MTM);
+                            }
+                            else
+                            {
+                                Msg = "0";
+                            }
+                        }
+                        #endregion
+                        #region Customer Opening Import
+                        else if (TransID == "11")
+                        {
+                            if (dtData.Rows.Count > 0)
+                            {
+                                bool NoErrors = true;
+                                foreach (DataRow item in dtData.Rows)
+                                {
+                                    DataTable dtValidate = dtData.Clone();
+                                    dtValidate.TableName = "Validation";
+                                    dtValidate.Rows.Add(item.ItemArray);
+                                    string RowError = CustomerOpeningImpValidation(dtValidate);
+                                    if (string.IsNullOrEmpty(RowError))
+                                    {
+                                        dtWrongValues.Rows.Add(item.ItemArray);
+                                        int rid = dtWrongValues.Rows.Count;
+                                        dtWrongValues.Rows[rid - 1]["Error"] = RowError;
+                                        //correct values only
+                                        dtCorrectValues.Rows.Add(item.ItemArray);
+                                        int correctrid = dtCorrectValues.Rows.Count;
+                                        dtCorrectValues.Rows[correctrid - 1]["Party Code *"] = CustomerID;
+                                        dtCorrectValues.Rows[correctrid - 1]["Party Name *"] = CustomerID;
+                                        dtCorrectValues.Rows[correctrid - 1]["Beat Name"] = BeatID;
+                                        dtCorrectValues.Rows[correctrid - 1]["Salesman Name"] = SalesmanID;
+                                    }
+                                    else
+                                    {
+                                        NoErrors = false;
+                                        dtWrongValues.Rows.Add(item.ItemArray);
+                                        int rid = dtWrongValues.Rows.Count;
+                                        dtWrongValues.Rows[rid - 1]["Error"] = RowError;
+                                    }
+                                }
+                                if (NoErrors)
+                                {                                    
+                                    bool NoErrorwhenInsert = true;
+                                    DataTable dtPartyOpenImport = new DataTable("tvpPartyOpeningImport");
+                                    dtPartyOpenImport.Columns.Add("ID", typeof(int));
+                                    dtPartyOpenImport.Columns.Add("DocID", typeof(string));
+                                    dtPartyOpenImport.Columns.Add("DocDate", typeof(DateTime));
+                                    dtPartyOpenImport.Columns.Add("PartyID", typeof(int));
+                                    dtPartyOpenImport.Columns.Add("BeatID", typeof(int));
+                                    dtPartyOpenImport.Columns.Add("SalesmanID", typeof(int));           
+                                    dtPartyOpenImport.Columns.Add("NetAmount", typeof(decimal));
+                                    dtPartyOpenImport.Columns.Add("Balance", typeof(decimal));
+ 
+                                    for (int i = 0; i < dtCorrectValues.Rows.Count; i++)
+                                    {
+                                        DataRow drr = dtPartyOpenImport.NewRow();
+                                        drr["ID"] = 0;
+                                        drr["DocID"] = dtCorrectValues.Rows[i]["Doc ID *"];
+                                        drr["DocDate"] = Convert.ToDateTime(dtCorrectValues.Rows[i]["Doc Date *"]);
+                                        drr["PartyID"] = dtCorrectValues.Rows[i]["Party Code *"];
+                                        drr["BeatID"] = dtCorrectValues.Rows[i]["Beat Name"];
+                                        drr["SalesmanID"] = dtCorrectValues.Rows[i]["Salesman Name"];                                        
+                                        drr["NetAmount"] = dtCorrectValues.Rows[i]["Net Amount *"];
+                                        drr["Balance"] = dtCorrectValues.Rows[i]["Balance *"];                                        
+                                        dtPartyOpenImport.Rows.Add(drr);
+                                    }
+                                    string Error = "";
+                                    objBL.bl_Transaction(1);
+                                    DataTable dtResult = objBL.bl_ManageTrans("uspManageCustomerOpeingImport", UserID, dtPartyOpenImport);
+                                    if (dtResult.Rows.Count > 0)
+                                    {
+                                        NoErrorwhenInsert = false;
+                                        Error = dtResult.Rows[0][0].ToString();
+                                        objBL.bl_Transaction(3);
+                                    }
+                                    else
+                                    {
+                                        objBL.bl_Transaction(2);
+                                    }
+                                    if (!NoErrorwhenInsert)
+                                    {
+                                        MTM.Add(new ImportResults()
+                                        {
+                                            ID = "2",
+                                            Msg = Error,
+                                            FileName = strFileName + strExtension,
+                                            FilePath = strFilePath + strFileName + strExtension,
+                                            Total = Convert.ToString(dtData.Rows.Count),
+                                            Saved = Convert.ToString(dtCorrectValues.Rows.Count),
+                                            UnSaved = Convert.ToString(dtWrongValues.Rows.Count),
+                                        });
+                                    }
+                                    else
+                                    {
+                                        MTM.Add(new ImportResults()
+                                        {
+                                            ID = "0",
+                                            Msg = "Data Saved Successfully.",
+                                            Total = Convert.ToString(dtData.Rows.Count),
+                                            Saved = Convert.ToString(dtCorrectValues.Rows.Count),
+                                            UnSaved = Convert.ToString(dtWrongValues.Rows.Count),
+                                        });
+                                    }
+                                }
+                                else
+                                {
+                                    //strFilePath = AppDomain.CurrentDomain.BaseDirectory + "Error Files\\";
+                                    strFilePath = FPt + "Error Files\\";
+                                    strFileName = TransName + "_Error_" + DateTime.Now.ToString("yyyyMMddHHmmss");
+                                    strSheetName = "Data";
+                                    ExportToExcel(dtWrongValues);
+                                    MTM.Add(new ImportResults()
+                                    {
+                                        ID = "1",
+                                        Msg = "Data Not Saved. Error occured in some documents. See error list in downloads.",
+                                        FileName = strFileName + strExtension,
+                                        FilePath = strFilePath + strFileName + strExtension,
+                                        Total = Convert.ToString(dtData.Rows.Count),
+                                        Saved = Convert.ToString(dtCorrectValues.Rows.Count),
+                                        UnSaved = Convert.ToString(dtWrongValues.Rows.Count),
+                                    });
+                                }
+                                return Ok(MTM);
+                            }
+                            else
+                            {
+                                Msg = "0";
+                            }
+                        }
+                        #endregion
+                        #region Vendor Opening Import
+                        else if (TransID == "12")
+                        {
+                            if (dtData.Rows.Count > 0)
+                            {
+                                bool NoErrors = true;
+                                foreach (DataRow item in dtData.Rows)
+                                {
+                                    DataTable dtValidate = dtData.Clone();
+                                    dtValidate.TableName = "Validation";
+                                    dtValidate.Rows.Add(item.ItemArray);
+                                    string RowError = VendorOpeningImpValidation(dtValidate);
+                                    if (string.IsNullOrEmpty(RowError))
+                                    {
+                                        dtWrongValues.Rows.Add(item.ItemArray);
+                                        int rid = dtWrongValues.Rows.Count;
+                                        dtWrongValues.Rows[rid - 1]["Error"] = RowError;
+                                        //correct values only
+                                        dtCorrectValues.Rows.Add(item.ItemArray);
+                                        int correctrid = dtCorrectValues.Rows.Count;
+                                        dtCorrectValues.Rows[correctrid - 1]["Party Code *"] = VendorID;
+                                        dtCorrectValues.Rows[correctrid - 1]["Party Name *"] = VendorID;                                        
+                                    }
+                                    else
+                                    {
+                                        NoErrors = false;
+                                        dtWrongValues.Rows.Add(item.ItemArray);
+                                        int rid = dtWrongValues.Rows.Count;
+                                        dtWrongValues.Rows[rid - 1]["Error"] = RowError;
+                                    }
+                                }
+                                if (NoErrors)
+                                {                                    
+                                    bool NoErrorwhenInsert = true;
+                                    DataTable dtPartyOpenImport = new DataTable("tvpPartyOpeningImport");
+                                    dtPartyOpenImport.Columns.Add("ID", typeof(int));
+                                    dtPartyOpenImport.Columns.Add("DocID", typeof(string));
+                                    dtPartyOpenImport.Columns.Add("DocDate", typeof(DateTime));
+                                    dtPartyOpenImport.Columns.Add("PartyID", typeof(int));
+                                    dtPartyOpenImport.Columns.Add("BeatID", typeof(int));
+                                    dtPartyOpenImport.Columns.Add("SalesmanID", typeof(int));           
+                                    dtPartyOpenImport.Columns.Add("NetAmount", typeof(decimal));
+                                    dtPartyOpenImport.Columns.Add("Balance", typeof(decimal));
+ 
+                                    for (int i = 0; i < dtCorrectValues.Rows.Count; i++)
+                                    {
+                                        DataRow drr = dtPartyOpenImport.NewRow();
+                                        drr["ID"] = 0;
+                                        drr["DocID"] = dtCorrectValues.Rows[i]["Doc ID *"];
+                                        drr["DocDate"] = Convert.ToDateTime(dtCorrectValues.Rows[i]["Doc Date *"]);
+                                        drr["PartyID"] = dtCorrectValues.Rows[i]["Party Code *"];
+                                        drr["BeatID"] = 0;
+                                        drr["SalesmanID"] = 0;                                        
+                                        drr["NetAmount"] = dtCorrectValues.Rows[i]["Net Amount *"];
+                                        drr["Balance"] = dtCorrectValues.Rows[i]["Balance *"];                                        
+                                        dtPartyOpenImport.Rows.Add(drr);
+                                    }
+                                    string Error = "";
+                                    objBL.bl_Transaction(1);
+                                    DataTable dtResult = objBL.bl_ManageTrans("uspManageVendorOpeingImport", UserID, dtPartyOpenImport);
+                                    if (dtResult.Rows.Count > 0)
                                     {
                                         NoErrorwhenInsert = false;
                                         Error = dtResult.Rows[0][0].ToString();
@@ -2193,6 +2454,288 @@ namespace SampWebApi.Controllers
             {
                 RowError += "* Return Price : Return Price should not be empty\n";
             }
+            return RowError;
+        }
+        public string CustomerOpeningImpValidation(DataTable dtCheck)
+        {
+            string RowError = "";
+            if (!string.IsNullOrEmpty(dtCheck.Rows[0]["Doc ID *"].ToString()))
+            {
+                if (!objBL.BL_AlphaNumericSpl(dtCheck.Rows[0]["Doc ID *"].ToString()))
+                {
+                    RowError += "* Doc ID : Invalid Characters\n";
+                }                
+            }
+            else
+            {
+                RowError += "* Doc ID : Doc ID should not be empty\n";
+            }
+            if (!string.IsNullOrEmpty(dtCheck.Rows[0]["Doc Date *"].ToString()))
+            {
+                if (!objBL.BL_DateformatDMY(dtCheck.Rows[0]["Doc Date *"].ToString()))
+                {
+                    RowError += "DOC DATEDoc Date * : Invalid Date Format(Format : dd/MM/yyyy)\n";
+                }
+            }
+            else
+            {
+                RowError += "Doc Date * : Doc Date should not be empty\n";
+            }            
+            if (!string.IsNullOrEmpty(dtCheck.Rows[0]["Party Code *"].ToString()))
+            {
+                if (!objBL.BL_AlphaNumericSpl(dtCheck.Rows[0]["Party Code *"].ToString()))
+                {
+                    RowError += "* Party Code : Invalid Characters\n";
+                }
+                else
+                {
+                    DataTable dt = objBL.BL_ExecuteParamSP("uspgetsetImportExport", 11, 3, dtCheck.Rows[0]["Party Code *"].ToString());
+                    if (dt.Rows.Count == 0)
+                    {
+                        //RowError += "* Code not found in Database\n";
+                        CustomerID = 0;
+                    }
+                    else
+                    {
+                        CustomerID = Convert.ToInt32(dt.Rows[0][0].ToString());
+                    }
+                }
+            }
+            else
+            {
+                RowError += "* Party Code : Party Code should not be empty\n";
+            }
+            if (!string.IsNullOrEmpty(dtCheck.Rows[0]["Party Name *"].ToString()))
+            {
+                if (!objBL.BL_AlphaNumericSpl(dtCheck.Rows[0]["Party Name *"].ToString()))
+                {
+                    RowError += "* Party Name * : Invalid Characters\n";
+                }
+                else
+                {
+                    if (CustomerID == 0)
+                    {
+                        DataTable dt = objBL.BL_ExecuteParamSP("uspgetsetImportExport", 8, 3, dtCheck.Rows[0]["Party Name *"].ToString());
+                        if (dt.Rows.Count == 0)
+                        {
+                            RowError += "*Party Code and Party Name not found in Database\n";
+                            CustomerID = 0;
+                        }
+                        else
+                        {
+                            CustomerID = Convert.ToInt32(dt.Rows[0][0].ToString());
+                        }
+                    }
+                }
+            }
+            else
+            {
+                RowError += "* Party Name : Party Name should not be empty\n";
+            }
+            #region Beat & Salesman
+            if (!string.IsNullOrEmpty(dtCheck.Rows[0]["Beat Name"].ToString()))
+            {
+                if (!objBL.BL_AlphaNumericSpl(dtCheck.Rows[0]["Beat Name"].ToString()))
+                {
+                    RowError += "Beat Name : Invalid Characters\n";
+                }
+                else
+                {
+                    DataTable dt = objBL.BL_ExecuteParamSP("uspgetsetImportExport", 9, 3, dtCheck.Rows[0]["Beat Name"].ToString());
+                    if (dt.Rows.Count == 0)
+                    {
+                        RowError += "Beat Name(" + dtCheck.Rows[0]["Beat Name"].ToString() + ") not found in Database\n";
+                        BeatID = 0;
+                    }
+                    else
+                    {
+                        BeatID = Convert.ToInt32(dt.Rows[0][0].ToString());
+                    }
+                }
+            }
+            else
+            {
+                BeatID = 0;
+            }
+            if (!string.IsNullOrEmpty(dtCheck.Rows[0]["Salesman Name"].ToString()))
+            {
+                if (!objBL.BL_AlphaNumericSpl(dtCheck.Rows[0]["Salesman Name"].ToString()))
+                {
+                    RowError += "Salesman Name : Invalid Characters\n";
+                }
+                else
+                {
+                    DataTable dt = objBL.BL_ExecuteParamSP("uspgetsetImportExport", 10, 3, dtCheck.Rows[0]["Salesman Name"].ToString());
+                    if (dt.Rows.Count == 0)
+                    {
+                        RowError += "Salesman Name(" + dtCheck.Rows[0]["Salesman Name"].ToString() + ") not found in Database\n";
+                        SalesmanID = 0;
+                    }
+                    else
+                    {
+                        SalesmanID = Convert.ToInt32(dt.Rows[0][0].ToString());
+                    }
+                }
+            }
+            else
+            {
+                SalesmanID = 0;
+            }
+            #endregion
+            #region Net Amount & Balance
+            if (string.IsNullOrEmpty(dtCheck.Rows[0]["Net Amount *"].ToString()))
+            {
+                RowError += "* Net Amount : Net Amount should not be empty\n";
+            }
+            else
+            {
+                if (!objBL.BL_NumericWithDecimal(dtCheck.Rows[0]["Net Amount *"].ToString()))
+                {
+                    RowError += "* Net Amount : Invalid character\n";
+                }
+                else
+                {
+                    if(objBL.BL_dValidation(dtCheck.Rows[0]["Net Amount *"].ToString()) <= 0)
+                    {
+                        RowError += "* Net Amount : Net Amount should be greater than Zero\n";
+                    }
+                }
+            }
+            if (string.IsNullOrEmpty(dtCheck.Rows[0]["Balance *"].ToString()))
+            {
+                RowError += "* Balance : Balance should not be empty\n";
+            }
+            else
+            {
+                if (!objBL.BL_NumericWithDecimal(dtCheck.Rows[0]["Balance *"].ToString()))
+                {
+                    RowError += "* Balance : Invalid character\n";
+                }
+                else
+                {
+                    if (objBL.BL_dValidation(dtCheck.Rows[0]["Balance *"].ToString()) <= 0)
+                    {
+                        RowError += "* Balance : Balance should be greater than Zero\n";
+                    }
+                }
+            }
+            #endregion
+            return RowError;
+        }
+        public string VendorOpeningImpValidation(DataTable dtCheck)
+        {
+            string RowError = "";
+            if (!string.IsNullOrEmpty(dtCheck.Rows[0]["Doc ID *"].ToString()))
+            {
+                if (!objBL.BL_AlphaNumericSpl(dtCheck.Rows[0]["Doc ID *"].ToString()))
+                {
+                    RowError += "* Doc ID : Invalid Characters\n";
+                }
+            }
+            else
+            {
+                RowError += "* Doc ID : Doc ID should not be empty\n";
+            }
+            if (!string.IsNullOrEmpty(dtCheck.Rows[0]["Doc Date *"].ToString()))
+            {
+                if (!objBL.BL_DateformatDMY(dtCheck.Rows[0]["Doc Date *"].ToString()))
+                {
+                    RowError += "DOC DATEDoc Date * : Invalid Date Format(Format : dd/MM/yyyy)\n";
+                }
+            }
+            else
+            {
+                RowError += "Doc Date * : Doc Date should not be empty\n";
+            }
+            if (!string.IsNullOrEmpty(dtCheck.Rows[0]["Party Code *"].ToString()))
+            {
+                if (!objBL.BL_AlphaNumericSpl(dtCheck.Rows[0]["Party Code *"].ToString()))
+                {
+                    RowError += "* Party Code : Invalid Characters\n";
+                }
+                else
+                {
+                    DataTable dt = objBL.BL_ExecuteParamSP("uspgetsetImportExport", 24, 3, dtCheck.Rows[0]["Party Code *"].ToString());
+                    if (dt.Rows.Count == 0)
+                    {
+                        //RowError += "* Code not found in Database\n";
+                        VendorID = 0;
+                    }
+                    else
+                    {
+                        VendorID = Convert.ToInt32(dt.Rows[0][0].ToString());
+                    }
+                }
+            }
+            else
+            {
+                RowError += "* Party Code : Party Code should not be empty\n";
+            }
+            if (!string.IsNullOrEmpty(dtCheck.Rows[0]["Party Name *"].ToString()))
+            {
+                if (!objBL.BL_AlphaNumericSpl(dtCheck.Rows[0]["Party Name *"].ToString()))
+                {
+                    RowError += "* Party Name * : Invalid Characters\n";
+                }
+                else
+                {
+                    if (VendorID == 0)
+                    {
+                        DataTable dt = objBL.BL_ExecuteParamSP("uspgetsetImportExport", 4, 3, dtCheck.Rows[0]["Party Name *"].ToString());
+                        if (dt.Rows.Count == 0)
+                        {
+                            RowError += "*Party Code and Party Name not found in Database\n";
+                            VendorID = 0;
+                        }
+                        else
+                        {
+                            VendorID = Convert.ToInt32(dt.Rows[0][0].ToString());
+                        }
+                    }
+                }
+            }
+            else
+            {
+                RowError += "* Party Name : Party Name should not be empty\n";
+            }
+            #region Net Amount & Balance
+            if (string.IsNullOrEmpty(dtCheck.Rows[0]["Net Amount *"].ToString()))
+            {
+                RowError += "* Net Amount : Net Amount should not be empty\n";
+            }
+            else
+            {
+                if (!objBL.BL_NumericWithDecimal(dtCheck.Rows[0]["Net Amount *"].ToString()))
+                {
+                    RowError += "* Net Amount : Invalid character\n";
+                }
+                else
+                {
+                    if (objBL.BL_dValidation(dtCheck.Rows[0]["Net Amount *"].ToString()) <= 0)
+                    {
+                        RowError += "* Net Amount : Net Amount should be greater than Zero\n";
+                    }
+                }
+            }
+            if (string.IsNullOrEmpty(dtCheck.Rows[0]["Balance *"].ToString()))
+            {
+                RowError += "* Balance : Balance should not be empty\n";
+            }
+            else
+            {
+                if (!objBL.BL_NumericWithDecimal(dtCheck.Rows[0]["Balance *"].ToString()))
+                {
+                    RowError += "* Balance : Invalid character\n";
+                }
+                else
+                {
+                    if (objBL.BL_dValidation(dtCheck.Rows[0]["Balance *"].ToString()) <= 0)
+                    {
+                        RowError += "* Balance : Balance should be greater than Zero\n";
+                    }
+                }
+            }
+            #endregion
             return RowError;
         }
         public string CustomerImpValiation(DataTable dtCheck)
@@ -4497,6 +5040,14 @@ namespace SampWebApi.Controllers
             {
                 strTemp = ProductOpenImportTemp();
             }
+            else if (TransID == 11) // Customer Open import
+            {
+                strTemp = CustomerOpeningImportTemp();
+            }
+            else if (TransID == 12) // Vendor Open import
+            {
+                strTemp = VendorOpeningImportTemp();
+            }
             OpenTemplate(strTemp, 1, TransID, TransName);
             var sDocument = strFilePath + strFileName + strExtension;
             byte[] fileBytes = System.IO.File.ReadAllBytes(sDocument);
@@ -4888,6 +5439,30 @@ namespace SampWebApi.Controllers
         {
             return new List<string>() {
               "Branch Name *","Code *", "Name *", "Batch No","PKD","Expiry","Qty *","Free Qty *","Damage Qty *","Purchase Price *","Sale Price *","ECP *","MRP *","Special Price *","Return Price *","Error"
+            };
+        }
+        public static List<string> CustomerOpeningImportTemp()
+        {
+            return new List<string>() {
+              "Doc ID *", "Doc Date *", "Party Code *", "Party Name *", "Beat Name", "Salesman Name","Net Amount *","Balance *"
+            };
+        }
+        public static List<string> CustomerOpeningImportTempWithErrCol()
+        {
+            return new List<string>() {
+              "Doc ID *", "Doc Date *", "Party Code *", "Party Name *", "Beat Name", "Salesman Name","Net Amount *","Balance *","Error"
+            };
+        }
+        public static List<string> VendorOpeningImportTemp()
+        {
+            return new List<string>() {
+              "Doc ID *", "Doc Date *", "Party Code *", "Party Name *","Net Amount *","Balance *"
+            };
+        }
+        public static List<string> VendorOpeningImportTempWithErrCol()
+        {
+            return new List<string>() {
+              "Doc ID *", "Doc Date *", "Party Code *", "Party Name *","Net Amount *","Balance *","Error"
             };
         }
     }
