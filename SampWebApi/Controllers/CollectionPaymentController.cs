@@ -78,7 +78,7 @@ namespace SampWebApi.Controllers
                     for (int i = 0; i < DDT.Rows.Count; i++)
                     {
                         string CloseBal = "0.00", crdrType = "Cr";
-                        DataTable DTCloseBal = bl.BL_ExecuteParamSP("uspLoadClosingBalance", 1, DDT.Rows[i]["FAID"].ToString());
+                        DataTable DTCloseBal = bl.BL_ExecuteParamSP("uspLoadClosingBalancebyBranch", 1, DDT.Rows[i]["FAID"].ToString(), BranchID, Date);
                         if (DTCloseBal.Rows.Count > 0)
                         {
                             CloseBal = DTCloseBal.Rows[0][0].ToString();
