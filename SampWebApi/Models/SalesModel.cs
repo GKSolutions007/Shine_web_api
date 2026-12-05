@@ -394,6 +394,20 @@ namespace SampWebApi.Models
         public string BankTransferValue { get; set; }
         public string Jsonlstadjdocs { get; set; }
     }
+    public class WebCollectionmodel
+    {
+        public string UserID { get; set; }
+        public List<WebCollectionDocs> WebCollDocs { get; set; }
+    }
+    public class WebCollectionDocs
+    {
+        public string ID { get; set; }
+        public string StatusID { get; set; }
+        public string ChequeBTDate { get; set; }
+        public string ChequeBTRefNo { get; set; }
+        public string Remarks { get; set; }
+        public string Narration { get; set; }        
+    }
     public class adjDocs
     {
         public string ID { get; set; }
