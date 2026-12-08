@@ -724,9 +724,11 @@ namespace SampWebApi.Printing
                             Reset();
                             printDoc.PrintPage += new PrintPageEventHandler(PrintDoc_PrintPage);
                             printDoc.DefaultPageSettings.PaperSize = paperSize;
+                            //printDoc.DefaultPageSettings.Landscape = Orientation.Equals("Landscape", StringComparison.OrdinalIgnoreCase);                            
                             printDoc.DefaultPageSettings.PrinterSettings.PrintToFile = true;
                             printDoc.DefaultPageSettings.PrinterSettings.PrintFileName = pdfFileTempPath + strFileName + ".xps";
                             printDoc.DefaultPageSettings.PrinterSettings.PrinterName = "Microsoft XPS Document Writer";
+                            
                             printDoc.PrintController = new StandardPrintController();
                             printDoc.PrintPage += (sender, e) => nPageCount++;
                             printDoc.Print();
@@ -1275,7 +1277,7 @@ Warm regards,<br/>
             try
             {
                 dtGetHeaderVal = GKS_BL.BL_ExecuteParamSP(strHeaderSP, nTransId);
-                dtGetSpecialVal = GKS_BL.BL_ExecuteParamSP(strFooterSP);
+                dtGetSpecialVal = GKS_BL.BL_ExecuteParamSP(strFooterSP, nTransType, nTransId);
                 //Sales Transaction pass Two Parameters based on Serial wies print or Without serial
                 if (nTransType == 4)
                 {
@@ -1925,14 +1927,17 @@ Warm regards,<br/>
                     }
                 }
                 DataRow[] drGSTInfo = dtGetConfigPage.Select(dtGetConfigPage.Columns[14].ColumnName + "= 'Value' AND "
-                    + dtGetConfigPage.Columns[18].ColumnName + "= 'Footer' AND ("
-                    + dtGetConfigPage.Columns[9].ColumnName + "= 'GST Tax Amount' OR "
-                    + dtGetConfigPage.Columns[9].ColumnName + "= 'CGST %' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'SGST %' OR "
-                    + dtGetConfigPage.Columns[9].ColumnName + "= 'UTGST %' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'IGST %' OR "
-                    + dtGetConfigPage.Columns[9].ColumnName + "= 'GCESS %' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'ICESS %' OR "
-                    + dtGetConfigPage.Columns[9].ColumnName + "= 'CGST Amount' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'SGST Amount' OR "
-                    + dtGetConfigPage.Columns[9].ColumnName + "= 'GCESS Amount' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'ICESS Amount' OR "
-                    + dtGetConfigPage.Columns[9].ColumnName + "= 'UTGST Amount' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'IGST Amount')");
+                + dtGetConfigPage.Columns[18].ColumnName + "= 'Footer' AND ("
+                + dtGetConfigPage.Columns[9].ColumnName + "= 'GST Tax Amount' OR "
+                + dtGetConfigPage.Columns[9].ColumnName + "= 'CGST %' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'SGST %' OR "
+                + dtGetConfigPage.Columns[9].ColumnName + "= 'UTGST %' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'IGST %' OR "
+                + dtGetConfigPage.Columns[9].ColumnName + "= 'GCESS %' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'ICESS %' OR "
+                + dtGetConfigPage.Columns[9].ColumnName + "= 'CGST Amount' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'SGST Amount' OR "
+                + dtGetConfigPage.Columns[9].ColumnName + "= 'GCESS Amount' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'ICESS Amount' OR "
+                + dtGetConfigPage.Columns[9].ColumnName + "= 'Cumulative GCESS Amount' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'Cumulative ICESS Amount' OR "
+                + dtGetConfigPage.Columns[9].ColumnName + "= 'GUOM Amount' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'IUOM Amount' OR "
+                + dtGetConfigPage.Columns[9].ColumnName + "= 'HSNCode' OR "
+                + dtGetConfigPage.Columns[9].ColumnName + "= 'UTGST Amount' OR " + dtGetConfigPage.Columns[9].ColumnName + "= 'IGST Amount')");
                 if (drGSTInfo.Length > 0)
                 {
                     //DataTable dtgstprint = GKS_BL.BL_ExecuteSqlQuery("select AppValue from tblAppConfig where AppId = 166");
@@ -1959,18 +1964,23 @@ Warm regards,<br/>
                             {
                                 Font font = new Font(drGSTInfo[nColumn][15].ToString(), Convert.ToInt32(drGSTInfo[nColumn][16].ToString()));
                                 if ((dc.Contains("GST Tax Amount") && drGSTInfo[nColumn][9].ToString() == "GST Tax Amount")
-                                    || (dc.Contains("ICESS Amount") && drGSTInfo[nColumn][9].ToString() == "ICESS Amount")
-                                    || (dc.Contains("ICESS %") && drGSTInfo[nColumn][9].ToString() == "ICESS %")
-                                    || (dc.Contains("GCESS Amount") && drGSTInfo[nColumn][9].ToString() == "GCESS Amount")
-                                    || (dc.Contains("GCESS %") && drGSTInfo[nColumn][9].ToString() == "GCESS %")
-                                    || (dc.Contains("IGST Amount") && drGSTInfo[nColumn][9].ToString() == "IGST Amount")
-                                    || (dc.Contains("IGST %") && drGSTInfo[nColumn][9].ToString() == "IGST %")
-                                    || (dc.Contains("UTGST Amount") && drGSTInfo[nColumn][9].ToString() == "UTGST Amount")
-                                    || (dc.Contains("UTGST %") && drGSTInfo[nColumn][9].ToString() == "UTGST %")
-                                    || (dc.Contains("SGST Amount") && drGSTInfo[nColumn][9].ToString() == "SGST Amount")
-                                    || (dc.Contains("SGST %") && drGSTInfo[nColumn][9].ToString() == "SGST %")
-                                    || (dc.Contains("CGST Amount") && drGSTInfo[nColumn][9].ToString() == "CGST Amount")
-                                    || (dc.Contains("CGST %") && drGSTInfo[nColumn][9].ToString() == "CGST %"))
+                                || (dc.Contains("ICESS Amount") && drGSTInfo[nColumn][9].ToString() == "ICESS Amount")
+                                || (dc.Contains("Cumulative GCESS Amount") && drGSTInfo[nColumn][9].ToString() == "Cumulative GCESS Amount")
+                                || (dc.Contains("Cumulative ICESS Amount") && drGSTInfo[nColumn][9].ToString() == "Cumulative ICESS Amount")
+                                || (dc.Contains("GUOM Amount") && drGSTInfo[nColumn][9].ToString() == "GUOM Amount")
+                                || (dc.Contains("IUOM Amount") && drGSTInfo[nColumn][9].ToString() == "IUOM Amount")
+                                || (dc.Contains("ICESS %") && drGSTInfo[nColumn][9].ToString() == "ICESS %")
+                                || (dc.Contains("GCESS Amount") && drGSTInfo[nColumn][9].ToString() == "GCESS Amount")
+                                || (dc.Contains("GCESS %") && drGSTInfo[nColumn][9].ToString() == "GCESS %")
+                                || (dc.Contains("IGST Amount") && drGSTInfo[nColumn][9].ToString() == "IGST Amount")
+                                || (dc.Contains("IGST %") && drGSTInfo[nColumn][9].ToString() == "IGST %")
+                                || (dc.Contains("UTGST Amount") && drGSTInfo[nColumn][9].ToString() == "UTGST Amount")
+                                || (dc.Contains("UTGST %") && drGSTInfo[nColumn][9].ToString() == "UTGST %")
+                                || (dc.Contains("SGST Amount") && drGSTInfo[nColumn][9].ToString() == "SGST Amount")
+                                || (dc.Contains("SGST %") && drGSTInfo[nColumn][9].ToString() == "SGST %")
+                                || (dc.Contains("CGST Amount") && drGSTInfo[nColumn][9].ToString() == "CGST Amount")
+                                || (dc.Contains("CGST %") && drGSTInfo[nColumn][9].ToString() == "CGST %")
+                                || (dc.Contains("HSNCode")))
                                 {
                                     int nColumnCount = dtGetGSTSplits.Columns[drGSTInfo[nColumn][9].ToString()].Ordinal;
                                     pointY = (float.Parse(drGSTInfo[nColumn][13].ToString()) + GSTFontHeight) + ((isContinous) ? YPositionDiff : 0);
