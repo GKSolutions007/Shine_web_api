@@ -268,10 +268,14 @@ namespace SampWebApi.Controllers
                             decimal dTotalAmt = SalesAccAmount + ClosingStkAmount + ExpenditureDirectAmount +
                             IncomeDirectAmount + PurchaseAccountAmount + OpeningStockAmount + BranchTransferAmount;
 
+                            //decimal dsumofdebitonly = dt.AsEnumerable().Sum(r => Convert.ToDecimal(r["Debit"]));
+                            //decimal dsumofcreditonly = dt.AsEnumerable().Sum(r => Convert.ToDecimal(r["Credit"]));
+
+
                             dr = dt.NewRow();
                             dr["AccGroupID"] = 0;
                             dr["AccGroupName"] = dTotalAmt < 0 ? "Gross Profit" : "Gross Loss";
-                            dr["Debit"] = dTotalAmt < 0 ? dTotalAmt : 0.00m;// DDT.Rows[0][2];
+                            dr["Debit"] = dTotalAmt < 0 ? Math.Abs(dTotalAmt) : 0.00m;// DDT.Rows[0][2];
                             dr["Credit"] = dTotalAmt >= 0 ? dTotalAmt : 0.00m;
                             dr["AccType"] = "";
                             dr["SelAccGroupID"] = 0;
@@ -281,11 +285,18 @@ namespace SampWebApi.Controllers
                             dTradingTotalDebit += dTotalAmt <= 0 ? Math.Abs(dTotalAmt) : 0.00M;
                             dTradingTotalCredit += dTotalAmt > 0 ? dTotalAmt : 0.00M;
 
+                            decimal dsumofdebitonly = dt.AsEnumerable()
+.Sum(r => decimal.TryParse(r["Debit"]?.ToString(), out decimal val) ? val : 0m);
+
+                            decimal dsumofcreditonly = dt.AsEnumerable()
+                                .Sum(r => decimal.TryParse(r["Credit"]?.ToString(), out decimal val) ? val : 0m);
+
+
                             dr = dt.NewRow();
                             dr["AccGroupID"] = 0;
                             dr["AccGroupName"] = "Total";
-                            dr["Debit"] = dTradingTotalDebit;// DDT.Rows[0][2];
-                            dr["Credit"] = dTradingTotalCredit;
+                            dr["Debit"] = dsumofdebitonly;// dTradingTotalDebit;// DDT.Rows[0][2];
+                            dr["Credit"] = dsumofcreditonly;// dTradingTotalCredit;
                             dr["AccType"] = "";
                             dr["SelAccGroupID"] = 0;
                             dr["SelAccGroupName"] = "";
@@ -297,12 +308,13 @@ namespace SampWebApi.Controllers
                             dr["AccGroupID"] = 0;
                             dr["AccGroupName"] = dTotalAmt < 0 ? "Gross Profit" : "Gross Loss";
                             dr["Debit"] = dTotalAmt >= 0 ? dTotalAmt : 0.00m;// DDT.Rows[0][2];
-                            dr["Credit"] = dTotalAmt < 0 ? dTotalAmt : 0.00m;
+                            dr["Credit"] = dTotalAmt < 0 ? Math.Abs(dTotalAmt) : 0.00m;
                             dr["AccType"] = "";
                             dr["SelAccGroupID"] = 0;
                             dr["SelAccGroupName"] = "";
                             dt.Rows.Add(dr);
-
+                            dsumofdebitonly = dTotalAmt >= 0 ? dTotalAmt : 0.00m;
+                            dsumofcreditonly= dTotalAmt < 0 ? Math.Abs(dTotalAmt) : 0.00m;
                             decimal dDiffIncomeIndirectAmount = 0, dDiffExpenditureIndirectAmount = 0, dPLTotalDebit = 0, dPLTotalCredit = 0;
                             // 11 => Income Indirect Acc Group
                             DDT = bl.BL_ExecuteParamSP("uspFinRepProfitLossstage1", objParamValue[0], objParamValue[1], objParamValue[2],
@@ -312,6 +324,9 @@ namespace SampWebApi.Controllers
                                 dDiffIncomeIndirectAmount = DDT.AsEnumerable().Sum(r => Convert.ToDecimal(r["Debit"])) - DDT.AsEnumerable().Sum(r => Convert.ToDecimal(r["Credit"]));
                                 dPLTotalDebit = dDiffIncomeIndirectAmount >= 0 ? dDiffIncomeIndirectAmount : 0.00M;
                                 dPLTotalCredit = dDiffIncomeIndirectAmount < 0 ? Math.Abs(dDiffIncomeIndirectAmount) : 0.00M;
+
+                                dsumofdebitonly += dDiffIncomeIndirectAmount >= 0 ? dDiffIncomeIndirectAmount : 0.00M;
+                                dsumofcreditonly += dDiffIncomeIndirectAmount < 0 ? Math.Abs(dDiffIncomeIndirectAmount) : 0.00M;
 
                                 dr = dt.NewRow();
                                 dr["AccGroupID"] = 11;
@@ -332,6 +347,9 @@ namespace SampWebApi.Controllers
                                 dDiffExpenditureIndirectAmount = DDT.AsEnumerable().Sum(r => Convert.ToDecimal(r["Debit"])) - DDT.AsEnumerable().Sum(r => Convert.ToDecimal(r["Credit"]));
                                 dPLTotalDebit = dDiffExpenditureIndirectAmount >= 0 ? dDiffExpenditureIndirectAmount : 0.00M;
                                 dPLTotalCredit = dDiffExpenditureIndirectAmount < 0 ? Math.Abs(dDiffExpenditureIndirectAmount) : 0.00M;
+
+                                dsumofdebitonly += dDiffExpenditureIndirectAmount >= 0 ? dDiffExpenditureIndirectAmount : 0.00M;
+                                dsumofcreditonly += dDiffExpenditureIndirectAmount < 0 ? Math.Abs(dDiffExpenditureIndirectAmount) : 0.00M;
 
                                 dr = dt.NewRow();
                                 dr["AccGroupID"] = 8;
@@ -355,19 +373,21 @@ namespace SampWebApi.Controllers
                             dr = dt.NewRow();
                             dr["AccGroupID"] = 0;
                             dr["AccGroupName"] = dTotalAmt < 0 ? "Net Profit" : "Net Loss";
-                            dr["Debit"] = dTotalAmt >= 0 ? dTotalAmt : 0.00m;// DDT.Rows[0][2];
-                            dr["Credit"] = dTotalAmt < 0 ? dTotalAmt : 0.00m;
+                            dr["Debit"] = dTotalAmt < 0 ? Math.Abs(dTotalAmt) : 0.00m;// DDT.Rows[0][2];
+                            dr["Credit"] = dTotalAmt >= 0 ? dTotalAmt : 0.00m;
                             dr["AccType"] = "";
                             dr["SelAccGroupID"] = 0;
                             dr["SelAccGroupName"] = "";
                             dt.Rows.Add(dr);
 
+                            dsumofdebitonly += dTotalAmt < 0 ? Math.Abs(dTotalAmt) : 0.00m;
+                            dsumofcreditonly += dTotalAmt >= 0 ? dTotalAmt : 0.00m;
 
                             dr = dt.NewRow();
                             dr["AccGroupID"] = 0;
                             dr["AccGroupName"] = "Total";
-                            dr["Debit"] = dPLTotalDebit + (dTempTotalAmt >= 0.00M ? dTempTotalAmt : 0.00M);// DDT.Rows[0][2];
-                            dr["Credit"] = Math.Abs(dPLTotalCredit) + (dTempTotalAmt >= 0.00M ? 0.00M : Math.Abs(dTempTotalAmt));
+                            dr["Debit"] = dsumofdebitonly;// dPLTotalDebit + (dTempTotalAmt >= 0.00M ? dTempTotalAmt : 0.00M);// DDT.Rows[0][2];
+                            dr["Credit"] = dsumofcreditonly;// Math.Abs(dPLTotalCredit) + (dTempTotalAmt >= 0.00M ? 0.00M : Math.Abs(dTempTotalAmt));
                             dr["AccType"] = "";
                             dr["SelAccGroupID"] = 0;
                             dr["SelAccGroupName"] = "";
@@ -467,12 +487,14 @@ namespace SampWebApi.Controllers
                                     dr["SelAccGroupName"] = "";
                                     dt.Rows.Add(dr);
                                 }
+                                dsumofdebitonly = dt.AsEnumerable().Sum(r => decimal.TryParse(r["Debit"]?.ToString(), out decimal val) ? val : 0m);
 
+                                dsumofcreditonly = dt.AsEnumerable().Sum(r => decimal.TryParse(r["Credit"]?.ToString(), out decimal val) ? val : 0m);
                                 dr = dt.NewRow();
                                 dr["AccGroupID"] = 0;
                                 dr["AccGroupName"] = "Total";
-                                dr["Debit"] = dPLTotalDebit + (dTempTotalAmt >= 0.00M ? dTempTotalAmt : 0.00M);// DDT.Rows[0][2];
-                                dr["Credit"] = Math.Abs(dPLTotalCredit) + (dTempTotalAmt >= 0.00M ? 0.00M : Math.Abs(dTempTotalAmt));
+                                dr["Debit"] = dsumofdebitonly;// dPLTotalDebit + (dTempTotalAmt >= 0.00M ? dTempTotalAmt : 0.00M);// DDT.Rows[0][2];
+                                dr["Credit"] = dsumofcreditonly;// Math.Abs(dPLTotalCredit) + (dTempTotalAmt >= 0.00M ? 0.00M : Math.Abs(dTempTotalAmt));
                                 dr["AccType"] = "";
                                 dr["SelAccGroupID"] = 0;
                                 dr["SelAccGroupName"] = "";

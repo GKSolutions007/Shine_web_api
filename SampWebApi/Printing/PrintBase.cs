@@ -2308,10 +2308,10 @@ Warm regards,<br/>
                 //String Alignment
                 StringFormat strFrmt = new StringFormat
                 {
-                    FormatFlags = aabb == "0" ? StringFormatFlags.NoWrap : StringFormatFlags.FitBlackBox,
+                    FormatFlags = aabb == "0" ? StringFormatFlags.NoWrap : StringFormatFlags.FitBlackBox,//FitBlackBox
                     Trimming = StringTrimming.None
                 };
-                strFrmt.LineAlignment = StringAlignment.Far;
+                strFrmt.LineAlignment = StringAlignment.Near;
                 if (row[25].ToString() == "1")
                 {
                     strFrmt.Alignment = StringAlignment.Far;

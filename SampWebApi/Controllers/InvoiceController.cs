@@ -2500,16 +2500,15 @@ namespace SampWebApi.Controllers
 
         [HttpGet]
         [Route("api/invoice/MailGenerate")]
-        public IHttpActionResult MailGenerate(string DocID, string TransID = "", string ConfigID = "", string Copies = "1")
+        public IHttpActionResult MailGenerate(string DocID, string TransID = "", string ConfigID = "", string Copies = "1",string DirectEmail = "")
         {
             List<SaveMessage> list = new List<SaveMessage>();
             try
-            {
-                
+            {                
                 DataTable dtMailData = bl.BL_ExecuteParamSP("uspGetMailId", TransID, DocID);
                 if(dtMailData.Rows.Count > 0)
                 {
-                    string PartyEmail = dtMailData.Rows[6][0].ToString();
+                    string PartyEmail = !string.IsNullOrEmpty(dtMailData.Rows[6][0].ToString()) ? dtMailData.Rows[6][0].ToString() : DirectEmail;
                     if (!string.IsNullOrEmpty(PartyEmail))
                     {
                         PrintBase PB = new PrintBase { GKS_BL = bl };
@@ -2554,7 +2553,6 @@ namespace SampWebApi.Controllers
             try
             {
                 DataTable dtPrinterConfig = bl.BL_ExecuteParamSP("uspGetPrinterConfigByTransID", TransID);
-
                 if (dtPrinterConfig.Rows.Count > 0)
                 {
                     string configID = dtPrinterConfig.Rows[0][0].ToString();
@@ -2604,7 +2602,7 @@ namespace SampWebApi.Controllers
         [HttpGet]
         [Route("api/invoice/WhatsappGenerate")]
         public IHttpActionResult WhatsappGenerate(string DocID, string TransID = "", string ConfigID = "", 
-            string Copies = "1",string APIURL = "")
+            string Copies = "1",string APIURL = "",string DirectMobNo = "")
         {
             List<SaveMessage> list = new List<SaveMessage>();
             try
@@ -2613,7 +2611,7 @@ namespace SampWebApi.Controllers
                 DataTable dtWhatsappData = bl.BL_ExecuteParamSP("uspWhatsappmessagecontent", TransID, DocID, APIURL);
                 if (dtWhatsappData.Rows.Count > 0)
                 {
-                    string PartyMobile = dtWhatsappData.Rows[0][0].ToString();
+                    string PartyMobile = !string.IsNullOrEmpty(dtWhatsappData.Rows[0][0].ToString()) ? dtWhatsappData.Rows[0][0].ToString() : DirectMobNo;
                     if (!string.IsNullOrEmpty(PartyMobile))
                     {
                         PartyMobile = PartyMobile.Length == 10 ? "91" + PartyMobile : PartyMobile;

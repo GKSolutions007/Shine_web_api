@@ -198,4 +198,36 @@ namespace SampWebApi.Models
         public string PLBillAdd3 { get; set; }
         public string PLContactPerson { get; set; }
     }
+    public class Settlement
+    {
+        public string ID { get; set; }
+        public string TransMode { get; set; }
+        public string Docprefix { get; set; }
+        public string CollorPay { get; set; }
+        
+        public string BranchID { get; set; }
+        public string DocDate { get; set; }
+        public string RefNo { get; set; }
+        public string DepositAccID { get; set; }
+        public string Status { get; set; }
+        public string CurrentStatus { get; set; }
+        public string Remarks { get; set; }
+        public string Narration { get; set; }
+        public string UserID { get; set; }
+
+        public string TotalAmt { get; set; }
+        public string CCPern { get; set; }
+        public string CCAmt { get; set; }
+        public string TaxID { get; set; }
+        public string TaxPern { get; set; }
+        public string TaxAmt { get; set; }
+        public string TotalNetAmt { get; set; }
+        public List<Settlementdocuments> settlementdocs { get; set; }
+    }
+    public class Settlementdocuments
+    {
+        public string ColorPayID { get; set; }
+        public string Status { get; set; }
+
+    }
 }

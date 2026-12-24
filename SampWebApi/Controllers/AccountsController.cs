@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
+using System.Linq;
 using System.Web.Http;
 
 namespace SampWebApi.Controllers
@@ -380,6 +381,19 @@ namespace SampWebApi.Controllers
             {
                 if (listTrans != null)
                 {
+                    DataTable dtGSTInfo = new DataTable();
+                    dtGSTInfo.Columns.Add("TransID", typeof(int));
+                    dtGSTInfo.Columns.Add("TransIdentID", typeof(int));
+                    dtGSTInfo.Columns.Add("ProdID", typeof(int));
+                    dtGSTInfo.Columns.Add("TaxID", typeof(int));
+                    dtGSTInfo.Columns.Add("GSTTaxTypeID", typeof(int));
+                    dtGSTInfo.Columns.Add("TaxTypeID", typeof(int));
+                    dtGSTInfo.Columns.Add("TaxCompID", typeof(int));
+                    dtGSTInfo.Columns.Add("TaxCompPern", typeof(decimal));
+                    dtGSTInfo.Columns.Add("TaxCompAmount", typeof(decimal));
+                    dtGSTInfo.Columns.Add("GrossAmount", typeof(decimal));
+                    dtGSTInfo.Columns.Add("TransSerial", typeof(int));
+                    dtGSTInfo.Columns.Add("SerialNo", typeof(int));
                     List<SaveMessage> list = new List<SaveMessage>();
                     //if (listTrans.TransMode != "4")
                     {
@@ -416,8 +430,65 @@ namespace SampWebApi.Controllers
                         }
                         else
                         {
-                            bl.bl_Transaction(2);
                             int nBillScopeID = bl.BL_nValidation(dtResult.Rows[0][0]);
+
+                            int nProdID = 0, nTaxID = 0, nTaxTypeID = 0, SRSerial = 1, nTranSerial = 1;
+                            decimal dQtnGrossAmount = 0.00M, dQtys = 0.00M;
+                            dtGSTInfo.Rows.Clear();
+
+                            //if (bl.BL_dValidation(dtProd.Rows[nCount]["Qty"]) > 0)
+                            //{
+                            nProdID = 0;
+                            nTaxID = bl.BL_nValidation(listTrans.TaxID);
+                            nTaxTypeID = 1;// bl.BL_nValidation(listTrans.TaxTypeID);
+                            decimal dMRP = bl.BL_dValidation(listTrans.NetAmt);// bl.BL_dValidation(dtProd.Rows[nCount]["MRP"].ToString());
+                            DataTable dtMTdetail = bl.bl_ManageTrans("uspGetTaxCumulative", nTaxID, nTaxTypeID, 1);
+                            decimal dApponMRPCum = dtMTdetail.Select("AppOn = -1").Select(r => Convert.ToDecimal(r["CumulativeTax"])).DefaultIfEmpty(0).Sum();
+                            dQtnGrossAmount = bl.BL_dValidation(listTrans.GrossAmt);
+
+                            //DataTable getConvFact = bl.BL_ExecuteSqlQuery("select dbo.fnGetConvertionFact(" + bl.BL_nValidation(dtProd.Rows[nCount]["UomGrpID"]) + "," + bl.BL_nValidation(dtProd.Rows[nCount]["UomId"]) + ")");
+
+                            dQtys = 1;// bl.BL_dValidation(dtResult.Rows[0][0]);
+                            decimal newgrossamt = dApponMRPCum == 0 ? dQtnGrossAmount : bl.ReturnGrossorMRPTaxAmt(1, nTaxID, nTaxTypeID, dQtnGrossAmount,
+                                   dMRP * dQtys, true);
+                            DataTable dtTaxCompInfo = bl.bl_ManageTrans("uspGetTaxCompInfo", nTaxID, nTaxTypeID);
+                            if (dtTaxCompInfo.Rows.Count > 0)
+                            {
+                                bool ValidtoCalc = false;
+
+                                for (int nTaxComp = 0; nTaxComp < dtTaxCompInfo.Rows.Count; nTaxComp++)
+                                {
+                                    ValidtoCalc = true;
+                                    //nTaxTypeID == 1 && bl.BL_nValidation(dtTaxCompInfo.Rows[nTaxComp][1]) == 1 ||
+                                    //       nTaxTypeID == 2 && bl.BL_nValidation(dtTaxCompInfo.Rows[nTaxComp][1]) == 2 ? false : true;
+                                    DataRow dr = dtGSTInfo.NewRow();
+                                    dr["TransID"] = listTrans.TransID;
+                                    dr["TransIdentID"] = nBillScopeID;
+                                    dr["ProdID"] = nProdID;
+                                    dr["TaxID"] = nTaxID;
+                                    dr["GSTTaxTypeID"] = bl.BL_nValidation(dtTaxCompInfo.Rows[nTaxComp][1]);
+                                    dr["TaxTypeID"] = nTaxTypeID;
+                                    dr["TaxCompID"] = bl.BL_nValidation(dtTaxCompInfo.Rows[nTaxComp][0]);
+                                    dr["TaxCompPern"] = bl.BL_dValidation(dtTaxCompInfo.Rows[nTaxComp][2]);
+                                    dr["TaxCompAmount"] = ValidtoCalc ? ((newgrossamt * bl.BL_dValidation(dtTaxCompInfo.Rows[nTaxComp][2])) / 100) :
+                                            bl.BL_dValidation(dtTaxCompInfo.Rows[nTaxComp][2]) * dQtys;//dQtnGrossAmount
+                                    dr["GrossAmount"] = newgrossamt;// dQtnGrossAmount;
+                                                                    //dr["TransSerial"] = nTranSerial;
+                                    dr["TransSerial"] = (nTranSerial + 1);
+                                    dr["SerialNo"] = SRSerial;
+                                    dtGSTInfo.Rows.Add(dr);
+                                    SRSerial++;
+                                }
+                                nTranSerial++;
+                            }
+                            //}
+
+                            if (dtGSTInfo.Rows.Count > 0)
+                            {
+                                bl.bl_ManageTrans("uspSaveTranGSTInfo", dtGSTInfo);
+                            }
+                            bl.bl_Transaction(2);
+
                             list.Add(new SaveMessage()
                             {
                                 ID = nBillScopeID.ToString(),
@@ -426,7 +497,6 @@ namespace SampWebApi.Controllers
                             });
                             return Ok(list);
                         }
-
                     }
                 }
                     return Ok(0);
@@ -1378,8 +1448,211 @@ namespace SampWebApi.Controllers
             return Ok();
         }
         [HttpGet]
+        [Route("api/settlement/get")]
+        public IHttpActionResult GetsettlementData( string Mode, string ID = "")
+        {
+            try
+            {
+                if (Mode == "1")
+                {
+                    DataSet DDT = bl.BL_ExecuteParamSPDataset("uspGetSetSettlementData", Mode);                    
+                    return Ok(DDT);
+                }
+                if (Mode == "4")
+                {
+                    DataSet DDT = bl.BL_ExecuteParamSPDataset("uspGetSetSettlementData", Mode, ID);
+                    return Ok(DDT);
+                }
+            }
+            catch(Exception ex)
+            {
+                bl.BL_WriteErrorMsginLog("Accounts", "settlement/get", ex.Message);
+            }
+            return Ok();
+        }
+        [HttpGet]
+        [Route("api/settlement/getfilterdata")]
+        public IHttpActionResult GetsettlementFilterData(string AccNo, string FromDate, string ToDate, string Showall)
+        {
+            try
+            {
+                DataTable DDT = bl.BL_ExecuteParamSP("uspGetSetSettlementData", 2, 0, 0, AccNo, FromDate, ToDate, Showall);
+                return Ok(DDT);
+            }
+            catch (Exception ex)
+            {
+                bl.BL_WriteErrorMsginLog("Accounts", "settlement/getfilterdata", ex.Message);
+            }
+            return Ok();
+        }
+        [HttpGet]
+        [Route("api/settlement/getsettlementdata")]
+        public IHttpActionResult GetsettlementData(string TransType,string BranchID, string AccNo, string AsonDate)
+        {
+            try
+            {
+                DataTable DDT = bl.BL_ExecuteParamSP("uspGetSetSettlementData", 3, TransType, BranchID, AccNo, AsonDate);
+                return Ok(DDT);
+            }
+            catch (Exception ex)
+            {
+                bl.BL_WriteErrorMsginLog("Accounts", "settlement/getsettlementdata", ex.Message);
+            }
+            return Ok();
+        }
+        [HttpPost]
+        [Route("api/settlement/save")]
+        public IHttpActionResult Savesettlement(Settlement listTrans)
+        {
+            try
+            {
+                if (listTrans != null)
+                {
+                    List<SaveMessage> list = new List<SaveMessage>();
+                    DataTable dtGSTInfo = new DataTable();
+                    dtGSTInfo.Columns.Add("TransID", typeof(int));
+                    dtGSTInfo.Columns.Add("TransIdentID", typeof(int));
+                    dtGSTInfo.Columns.Add("ProdID", typeof(int));
+                    dtGSTInfo.Columns.Add("TaxID", typeof(int));
+                    dtGSTInfo.Columns.Add("GSTTaxTypeID", typeof(int));
+                    dtGSTInfo.Columns.Add("TaxTypeID", typeof(int));
+                    dtGSTInfo.Columns.Add("TaxCompID", typeof(int));
+                    dtGSTInfo.Columns.Add("TaxCompPern", typeof(decimal));
+                    dtGSTInfo.Columns.Add("TaxCompAmount", typeof(decimal));
+                    dtGSTInfo.Columns.Add("GrossAmount", typeof(decimal));
+                    dtGSTInfo.Columns.Add("TransSerial", typeof(int));
+                    dtGSTInfo.Columns.Add("SerialNo", typeof(int));
+                    string selecteddocs = "";
+                    DataTable dtCheqs = bl.listConvertToDataTable(listTrans.settlementdocs);
+                    for (int i = 0; i < dtCheqs.Rows.Count; i++)
+                    {
+                        selecteddocs += dtCheqs.Rows[i][0].ToString() + ((i == (dtCheqs.Rows.Count -1)) ? "" : ",");
+                    }
+                    if (listTrans.TransMode != "4")
+                    {
+                        bl.bl_Transaction(1);
+                        DataTable dtResult = bl.bl_ManageTrans("uspSaveSettlement", bl.BL_nValidation(listTrans.ID), listTrans.TransMode, listTrans.BranchID,
+                            listTrans.DocDate, 1, bl.BL_nValidation(listTrans.DepositAccID), listTrans.CollorPay,
+                            bl.BL_dValidation(listTrans.TotalAmt), bl.BL_dValidation(listTrans.CCPern), bl.BL_dValidation(listTrans.CCAmt),
+                            bl.BL_nValidation(listTrans.TaxID), bl.BL_dValidation(listTrans.TaxPern), bl.BL_dValidation(listTrans.TaxAmt),
+                            bl.BL_dValidation(listTrans.TotalNetAmt), listTrans.UserID, selecteddocs, bl.BL_nValidation(listTrans.CurrentStatus), listTrans.Remarks, listTrans.Narration);
+                        if (dtResult.Columns.Count > 1)
+                        {
+                            bl.bl_Transaction(3);
+                            string strmsg = "";
+                            strmsg = dtResult.Rows[0][0].ToString();
+                            list.Add(new SaveMessage()
+                            {
+                                ID = 0.ToString(),
+                                MsgID = "1",
+                                Message = strmsg
+                            });
+                            return Ok(list);
+                        }
+                        else
+                        {
+                            int nBillScopeID = bl.BL_nValidation(dtResult.Rows[0][0]);
+
+                            int nProdID = 0, nTaxID = 0, nTaxTypeID = 0, SRSerial = 1, nTranSerial = 1;
+                            decimal dQtnGrossAmount = 0.00M, dQtys = 0.00M;
+                            dtGSTInfo.Rows.Clear();
+
+                            //if (bl.BL_dValidation(dtProd.Rows[nCount]["Qty"]) > 0)
+                            //{
+                            nProdID = bl.BL_nValidation(listTrans.DepositAccID);
+                            nTaxID = bl.BL_nValidation(listTrans.TaxID);
+                            nTaxTypeID = 1;// bl.BL_nValidation(listTrans.TaxTypeID);
+
+                            decimal newgrossamt = 0;
+                            DataTable dtTaxCompInfo = bl.bl_ManageTrans("uspGetTaxCompInfo", nTaxID, nTaxTypeID);
+                            if (dtTaxCompInfo.Rows.Count > 0)
+                            {
+                                bool ValidtoCalc = false;
+
+                                for (int nTaxComp = 0; nTaxComp < dtTaxCompInfo.Rows.Count; nTaxComp++)
+                                {
+                                    ValidtoCalc = true;
+                                    newgrossamt = bl.BL_dValidation(listTrans.TotalNetAmt) - ((bl.BL_dValidation(listTrans.TotalNetAmt) * (bl.BL_dValidation(dtTaxCompInfo.Rows[nTaxComp][2])) / 100));
+
+                                    //nTaxTypeID == 1 && bl.BL_nValidation(dtTaxCompInfo.Rows[nTaxComp][1]) == 1 ||
+                                    //       nTaxTypeID == 2 && bl.BL_nValidation(dtTaxCompInfo.Rows[nTaxComp][1]) == 2 ? false : true;
+                                    DataRow dr = dtGSTInfo.NewRow();
+                                    dr["TransID"] = 27;
+                                    dr["TransIdentID"] = nBillScopeID;
+                                    dr["ProdID"] = nProdID;
+                                    dr["TaxID"] = nTaxID;
+                                    dr["GSTTaxTypeID"] = bl.BL_nValidation(dtTaxCompInfo.Rows[nTaxComp][1]);
+                                    dr["TaxTypeID"] = nTaxTypeID;
+                                    dr["TaxCompID"] = bl.BL_nValidation(dtTaxCompInfo.Rows[nTaxComp][0]);
+                                    dr["TaxCompPern"] = bl.BL_dValidation(dtTaxCompInfo.Rows[nTaxComp][2]);
+                                    dr["TaxCompAmount"] = ValidtoCalc ? ((newgrossamt * bl.BL_dValidation(dtTaxCompInfo.Rows[nTaxComp][2])) / 100) :
+                                            bl.BL_dValidation(dtTaxCompInfo.Rows[nTaxComp][2]) * dQtys;//dQtnGrossAmount
+                                    dr["GrossAmount"] = newgrossamt;// dQtnGrossAmount;
+                                                                    //dr["TransSerial"] = nTranSerial;
+                                    dr["TransSerial"] = (nTranSerial + 1);
+                                    dr["SerialNo"] = SRSerial;
+                                    dtGSTInfo.Rows.Add(dr);
+                                    SRSerial++;
+                                }
+                                nTranSerial++;
+                            }
+                            //}
+
+                            if (dtGSTInfo.Rows.Count > 0)
+                            {
+                                bl.bl_ManageTrans("uspSaveTranGSTInfo", dtGSTInfo);
+                            }
+                            bl.bl_Transaction(2);
+                        }
+
+                        list.Add(new SaveMessage()
+                        {
+                            ID = dtResult.Rows[0][0].ToString(),
+                            MsgID = "0",
+                            Message = "Saved Successfully"
+                        });
+                    }
+                    else
+                    {
+                        bl.bl_Transaction(1);
+                        DataTable dtResult = bl.bl_ManageTrans("uspCancelSettlement", listTrans.CurrentStatus, bl.BL_nValidation(listTrans.ID), selecteddocs,
+                           listTrans.CollorPay, listTrans.UserID, 1);
+                        if (dtResult.Columns.Count > 1)
+                        {
+                            bl.bl_Transaction(3);
+                            string strmsg = "";
+                            strmsg = dtResult.Rows[0][0].ToString();
+                            list.Add(new SaveMessage()
+                            {
+                                ID = 0.ToString(),
+                                MsgID = "1",
+                                Message = strmsg
+                            });
+                            return Ok(list);
+                        }
+                        else
+                        {
+                            bl.bl_Transaction(2);
+                            list.Add(new SaveMessage()
+                            {
+                                ID = "0",
+                                MsgID = "0",
+                                Message = "Cancelled Successfully"
+                            });
+                        }
+                    }
+                    return Ok(list);
+                }
+            }
+            catch (Exception ex)
+            {
+                bl.BL_WriteErrorMsginLog("Accounts", "chequedeposit/save", ex.Message);
+            }
+            return Ok();
+        }
+        [HttpGet]
         [Route("api/chequedeposit/get")]
-        public IHttpActionResult GetDataCHQDEP( string Mode, string TransID, string ID, string ToDate, string ShowBounce)
+        public IHttpActionResult GetDataCHQDEP(string Mode, string TransID, string ID, string ToDate, string ShowBounce)
         {
             try
             {
@@ -1454,7 +1727,7 @@ namespace SampWebApi.Controllers
                     return Ok(list);
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 bl.BL_WriteErrorMsginLog("Accounts", "chequedeposit/get", ex.Message);
             }

@@ -880,7 +880,7 @@ TotalAdjAmt = "0", Ageing = "0", ReasonID = "0", ReasonName = "";
                            
                             for (int i = 0; i < DDT.Rows.Count; i++)
                             {
-                                string CollAmt = "0", OtherAmt = "0", DiscPern = "0", DiscAmt = "0";
+                                string CollAmt = "0", OtherAmt = "0", DiscPern = "0", DiscAmt = "0",ReasonID = "0";
                                 DataRow[] drHaveDoc = dtInvoices.Select("InvoiceID = " + DDT.Rows[i]["ID"].ToString(), null);
                                 if(drHaveDoc.Length > 0)
                                 {
@@ -888,6 +888,7 @@ TotalAdjAmt = "0", Ageing = "0", ReasonID = "0", ReasonName = "";
                                     OtherAmt = drHaveDoc[0].ItemArray[5].ToString();
                                     DiscPern = drHaveDoc[0].ItemArray[9].ToString();
                                     DiscAmt = drHaveDoc[0].ItemArray[10].ToString();
+                                    ReasonID = drHaveDoc[0].ItemArray[11].ToString();
                                 }
                                 list.Add(new CollPayDetails
                                 {
@@ -904,7 +905,7 @@ TotalAdjAmt = "0", Ageing = "0", ReasonID = "0", ReasonName = "";
                                     DocValue = DDT.Rows[i]["DocValue"].ToString(),
                                     UDFDocId = DDT.Rows[i]["UDFDocId"].ToString(),
                                     Ageing = DDT.Rows[i]["Ageing"].ToString(),
-                                    ReasonID = "0",
+                                    ReasonID = ReasonID,
                                     FullAdjYN = "0",
                                     WriteOffAmt = "0",
                                     CollAmt = CollAmt,
