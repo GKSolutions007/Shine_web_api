@@ -56,7 +56,7 @@ namespace SampWebApi.Models
         public string CurrentStatus { get; set; }
         public string AdjustInvoiceID { get; set; }
         public string FilterTypeID { get; set; }
-
+        public string POS { get; set; }
         public string VehicleNo { get; set; }
         public string Distance { get; set; }
         public string TransportType { get; set; }

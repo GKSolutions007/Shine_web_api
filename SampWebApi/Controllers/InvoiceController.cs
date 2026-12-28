@@ -1,42 +1,21 @@
-﻿using DocumentFormat.OpenXml.Bibliography;
-using DocumentFormat.OpenXml.InkML;
-using DocumentFormat.OpenXml.Office2010.Excel;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Wordprocessing;
-using HarfBuzzSharp;
-using MathNet.Numerics;
-using Newtonsoft.Json;
-using NPOI.SS.Formula.Functions;
-using Org.BouncyCastle.Bcpg.OpenPgp;
-using Org.BouncyCastle.Tls;
+﻿using Newtonsoft.Json;
 using SampWebApi.BuisnessLayer;
-using SampWebApi.DALHelper;
 using SampWebApi.Models;
 using SampWebApi.Printing;
 using SampWebApi.Utility;
-using Spire.Pdf.Security;
 using System;
 using System.Collections.Generic;
-using System.Configuration;
 using System.Data;
-using System.Data.SqlClient;
 using System.Diagnostics;
-using System.Diagnostics.Eventing.Reader;
-using System.Drawing.Imaging;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Net.Configuration;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text;
-using System.Threading.Tasks;
 using System.Web;
 using System.Web.Http;
-using System.Web.Http.Cors;
-using System.Web.Util;
 
 namespace SampWebApi.Controllers
 {
@@ -575,7 +554,7 @@ namespace SampWebApi.Controllers
                                     UomID = DDT2.Rows[k]["UomID"].ToString(),
                                     Code = DDT2.Rows[k]["Code"].ToString(),
                                     Shinecode = DDT2.Rows[k]["Shinecode"].ToString(),
-                                    Name = DDT2.Rows[k]["Name"].ToString(),                                    
+                                    Name = DDT2.Rows[k]["Name"].ToString(),
                                     TaxID = DDT2.Rows[k]["TaxID"].ToString(),
                                     UomQty = DDT2.Rows[k]["Qty"].ToString(),
                                     MRP = DDT2.Rows[k]["DetailMRP"].ToString(),
@@ -706,7 +685,7 @@ namespace SampWebApi.Controllers
                                 AssignInvoiceCount = Anyassigninvoice,
                                 lstPartyInfo = listParty,
                                 lstProdInfo = listProductGrid,
-                                lstPaymodeInfo= pmdtl
+                                lstPaymodeInfo = pmdtl
                             });
                             RunTimings += ", Header Data Fill End : " + DateTime.Now.ToLongTimeString();
 
@@ -928,7 +907,7 @@ namespace SampWebApi.Controllers
                         return Ok();
                     }
                 }
-                    if (Mode == "14")
+                if (Mode == "14")
                 {
                     DDT = bl.BL_ExecuteParamSP("uspGetSetInvoiceData", Mode, CodeName, ID);
                     List<PurchaseDetail> list = new List<PurchaseDetail>();
@@ -1052,12 +1031,39 @@ namespace SampWebApi.Controllers
                     return Ok(ulistBatch);
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 bl.BL_WriteErrorMsginLog("Invoice", "invoice/get", ex.Message);
             }
             return Ok();
+        }//uspGetSetInvoiceData
+        [HttpGet]
+        [Route("api/invoice/producthistory")]
+        public IHttpActionResult producthistory(string ProductID, string PartyID)
+        {
+            DataTable DDT = bl.BL_ExecuteParamSP("uspGetSetInvoiceData", 14, PartyID, ProductID);
+            List<PurchaseDetail> list = new List<PurchaseDetail>();
+            for (int i = 0; i < DDT.Rows.Count; i++)
+            {
+                list.Add(new PurchaseDetail
+                {
+                    HID = DDT.Rows[i][0].ToString(),
+                    Date = DDT.Rows[i][1].ToString(),
+                    MRP = DDT.Rows[i][2].ToString(),
+                    UomQty = DDT.Rows[i][3].ToString(),
+                    UomID = DDT.Rows[i][4].ToString(),
+                    PurchasePrice = DDT.Rows[i][5].ToString(),
+                    ProdDiscPern = DDT.Rows[i][6].ToString(),
+                    TradeDiscPern = DDT.Rows[i][7].ToString(),
+                    AddnlDiscPern = DDT.Rows[i][8].ToString(),
+                    BatchNo = DDT.Rows[i][9].ToString(),
+                    PKD = DDT.Rows[i][10].ToString(),
+                    Expiry = DDT.Rows[i][11].ToString(),
+                });
+            }
+            return Ok(list);
         }
+
         [HttpGet]
         [Route("api/invoice/variantdata")]
         public IHttpActionResult variantdata(string VariantType, string ID, string PartyID)
@@ -1071,7 +1077,7 @@ namespace SampWebApi.Controllers
                 DataTable DDT = dtInvoiceData.Tables[3];//Header Data
                 DataTable DDT2 = dtInvoiceData.Tables[4];//Product Data
                 DataTable dtReasons = dtInvoiceData.Tables[5];//Reason Data
-                List <SalesModel> list = new List<SalesModel>();
+                List<SalesModel> list = new List<SalesModel>();
                 if (DDT.Rows.Count > 0)
                 {
                     int i = 0;
@@ -1106,7 +1112,7 @@ namespace SampWebApi.Controllers
                             strOSType = dtPartyOs.Rows[0]["CrDr"].ToString();
                             ACDay = dtPartyOs.Rows[0]["ACC"].ToString();
                         }
-                       
+
                         string strCustomerScheme = Convert.ToInt32(DDT1.Rows[0]["CustomerSchemeCount"].ToString()) > 0 ? "1" : "0";
                         for (int j = 0; j < DDT1.Rows.Count; j++)
                         {
@@ -1170,7 +1176,7 @@ namespace SampWebApi.Controllers
                                 });
                             }
                             List<InvoiceBatchPopup> ulistBatch = new List<InvoiceBatchPopup>();
-                            
+
                             bool OrderSchemeApply = true;
                             #region Discount Schemme
                             decimal OrgDiscPern = bl.BL_dValidation(DDT2.Rows[k]["ProdPern"].ToString());
@@ -1271,7 +1277,7 @@ namespace SampWebApi.Controllers
                                 QtyType = DDT2.Rows[k]["QtyType"].ToString(),
                                 MRPonTax = DDT2.Rows[k]["MRPonTaxAmt"].ToString(),
                                 CumMRPonTax = DDT2.Rows[k]["CumMRPonTax"].ToString(),
-                                AdjQty =  DDT2.Rows[k]["ActualQty"].ToString(),
+                                AdjQty = DDT2.Rows[k]["ActualQty"].ToString(),
                                 AdjFreeQty = DDT2.Rows[k]["ActualFreeQty"].ToString(),
                                 AdjDmgQty = DDT2.Rows[k]["ActualDmgQty"].ToString(),
                                 UOMList = ulist,
@@ -1296,7 +1302,7 @@ namespace SampWebApi.Controllers
                             TaxTypeID = DDT1.Rows[0]["TaxTypeID"].ToString(),
                             PriceID = DDT1.Rows[0]["PriceTypeID"].ToString(),
                             //CreditTermID	PaymentModeID
-                            PaymentModeID =!string.IsNullOrEmpty(DDT1.Rows[0]["PaymentModeID"].ToString()) ? DDT1.Rows[0]["PaymentModeID"].ToString() : "0",
+                            PaymentModeID = !string.IsNullOrEmpty(DDT1.Rows[0]["PaymentModeID"].ToString()) ? DDT1.Rows[0]["PaymentModeID"].ToString() : "0",
                             PaymentTermID = !string.IsNullOrEmpty(DDT1.Rows[0]["CreditTermID"].ToString()) ? DDT1.Rows[0]["CreditTermID"].ToString() : "0",
                             FrightAmt = DDT.Rows[i]["FrightAmt"].ToString(),
                             OtherChargePern = DDT.Rows[i]["OtherChrgPern"].ToString(),
@@ -1358,7 +1364,7 @@ namespace SampWebApi.Controllers
                     " , Line: " + lineNumber +
                     //" , File: " + fileName +
                     " , Method: " + methodName;
-                    //" , StackTrace: " + ex.StackTrace;
+                //" , StackTrace: " + ex.StackTrace;
                 bl.BL_WriteErrorMsginLog("Invoice", "invoice/variantdata", errorDetails);
             }
             return Ok();
@@ -1384,7 +1390,7 @@ namespace SampWebApi.Controllers
         {
             try
             {
-                DataTable DDT = bl.BL_ExecuteParamSP("uspTransProductAutocomplete", TransID, Branch, PriceType, Convert.ToDateTime(Date));                
+                DataTable DDT = bl.BL_ExecuteParamSP("uspTransProductAutocomplete", TransID, Branch, PriceType, Convert.ToDateTime(Date));
                 var list = new List<object>();
                 for (int i = 0; i < DDT.Rows.Count; i++)
                 {
@@ -1406,7 +1412,7 @@ namespace SampWebApi.Controllers
                 }
                 return Ok(list);
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 bl.BL_WriteErrorMsginLog("Invoice", "invoice/getproductlist", ex.Message);
             }
@@ -1443,13 +1449,13 @@ namespace SampWebApi.Controllers
         .ToList();
                 return Ok(customers);
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 bl.BL_WriteErrorMsginLog("Invoice", "invoice/getcustomerlist", ex.Message);
             }
             return Ok();
         }
-            [HttpGet]
+        [HttpGet]
         [Route("api/invoice/discountschemeinfo")]
         public IHttpActionResult getDiscountschemeinfo(string CustomerID, string Date)
         {
@@ -1457,7 +1463,7 @@ namespace SampWebApi.Controllers
             {
                 return Ok(bl.BL_ExecuteParamSP("uspDiscountSchemeInfo", Date, CustomerID));
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 bl.BL_WriteErrorMsginLog("Invoice", "invoice/discountschemeinfo", ex.Message);
             }
@@ -1514,7 +1520,7 @@ namespace SampWebApi.Controllers
                         DiffValueGross = DDT.Rows[i]["DiffExcl"].ToString(),
                         DiffValueNet = DDT.Rows[i]["DiffIncl"].ToString(),
                         PaymentModeID = DDT.Rows[i]["PaymentModeID"].ToString(),
-                        
+
                     });
                 }
                 //return Ok(list);            
@@ -1560,7 +1566,7 @@ namespace SampWebApi.Controllers
                                };
                 return Ok(data);
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 bl.BL_WriteErrorMsginLog("Invoice", "invoice/getfilterdata", ex.Message);
             }
@@ -1589,7 +1595,7 @@ namespace SampWebApi.Controllers
                 }
                 return Ok(list);
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 bl.BL_WriteErrorMsginLog("Invoice", "invoice/validatecreditlimit", ex.Message);
             }
@@ -1597,7 +1603,7 @@ namespace SampWebApi.Controllers
         }
         [HttpGet]
         [Route("api/invoice/invoicecollectiondata")]
-        public IHttpActionResult invoicecollectiondata(string InvoiceID,string TransID)
+        public IHttpActionResult invoicecollectiondata(string InvoiceID, string TransID)
         {
             try
             {
@@ -1606,7 +1612,7 @@ namespace SampWebApi.Controllers
                 string invjson = JsonConvert.SerializeObject(DDT);
                 return Ok(invjson);
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 bl.BL_WriteErrorMsginLog("Invoice", "invoice/invoicecollectiondata", ex.Message);
             }
@@ -1646,7 +1652,7 @@ namespace SampWebApi.Controllers
                 }
                 return Ok(list);
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 bl.BL_WriteErrorMsginLog("Invoice", "invoice/verifycreditlimit", ex.Message);
             }
@@ -1824,7 +1830,7 @@ namespace SampWebApi.Controllers
                             {
                                 //DataTable getConvFact = bl.BL_ExecuteSqlQuery("select dbo.fnGetConvertionFact(" + bl.BL_nValidation(dgvProd.Rows[DetailCount].Cells[UomGrpID.Name].Value) + "," + bl.BL_nValidation(dgvProd.Rows[DetailCount].Cells[UomID.Name].Value) + ")");
                                 //dUomTax = bl.GetUOMTaxValue(bl.BL_nValidation(iRow["TaxID"]), bl.BL_nValidation(txtTaxType.Tag),
-                                                    //(bl.BL_dValidation(iRow["Qty"]) + bl.BL_dValidation(iRow["DmgQty"])) * (getConvFact.Rows.Count > 0 ? bl.BL_dValidation(getConvFact.Rows[0][0].ToString()) : 0.00M));// bl.BL_dValidation(dgvProd.Rows[DetailCount].Cells[SelectedUomCF.Name].Value));
+                                //(bl.BL_dValidation(iRow["Qty"]) + bl.BL_dValidation(iRow["DmgQty"])) * (getConvFact.Rows.Count > 0 ? bl.BL_dValidation(getConvFact.Rows[0][0].ToString()) : 0.00M));// bl.BL_dValidation(dgvProd.Rows[DetailCount].Cells[SelectedUomCF.Name].Value));
                                 DataRow dtRow = dtProd.NewRow();
 
                                 dtRow["ProdId"] = bl.BL_nValidation(Convert.ToString(dtProducts.Rows[i]["ProdID"]));
@@ -1904,7 +1910,7 @@ namespace SampWebApi.Controllers
                                 if (!string.IsNullOrEmpty(Shinecode))
                                 {
                                     bl.bl_Transaction_SC(1);
-                                    DataTable dtSCcheck = bl.bl_ManageTrans_SC("uspgetMasterdata", 2, 15, InvoiceIdentID, Shinecode);                                    
+                                    DataTable dtSCcheck = bl.bl_ManageTrans_SC("uspgetMasterdata", 2, 15, InvoiceIdentID, Shinecode);
                                     if (dtSCcheck.Rows.Count == 0)
                                     {
                                         bl.bl_Transaction_SC(2);
@@ -1916,7 +1922,7 @@ namespace SampWebApi.Controllers
                                         {
                                             ID = 1.ToString(),
                                             MsgID = "1",
-                                            Message = "Invoice transfer document status changed(Status :&ensp; <h4><code>"+ dtSCcheck.Rows[0][0] + "</code></h4>)"
+                                            Message = "Invoice transfer document status changed(Status :&ensp; <h4><code>" + dtSCcheck.Rows[0][0] + "</code></h4>)"
                                         });
                                         return Ok(list);
                                     }
@@ -1992,7 +1998,8 @@ namespace SampWebApi.Controllers
                                      0, bl.BL_dValidation(listTrans.TCSTaxAmt), bl.BL_nValidation(listTrans.TDSAmount), 0,
                                      listTrans.Remarks, listTrans.Narration, bl.BL_nValidation(listTrans.DraftID),
                                      bl.BL_nValidation(listTrans.FilterTypeID), listTrans.VehicleNo, listTrans.Distance, listTrans.TransportType,
-                                     listTrans.TransportMode, listTrans.TransactionID, listTrans.TransactionName, bl.BL_dValidation(listTrans.DiffValueGross), bl.BL_dValidation(listTrans.DiffValueNet));
+                                     listTrans.TransportMode, listTrans.TransactionID, listTrans.TransactionName, bl.BL_dValidation(listTrans.DiffValueGross), bl.BL_dValidation(listTrans.DiffValueNet),
+                                     bl.BL_nValidation(listTrans.POS));
 
                                 if (dtResult.Columns.Count > 1)
                                 {
@@ -2177,7 +2184,7 @@ namespace SampWebApi.Controllers
                                     {
                                         DataTable dtTransactionDetail = new DataTable();
 
-                                        dtTransactionDetail.Columns.Add("InvID", typeof(int));                                        
+                                        dtTransactionDetail.Columns.Add("InvID", typeof(int));
                                         dtTransactionDetail.Columns.Add("ItemShinecode", typeof(string));
                                         dtTransactionDetail.Columns.Add("Price", typeof(decimal));
                                         dtTransactionDetail.Columns.Add("MRP", typeof(decimal));
@@ -2249,14 +2256,14 @@ namespace SampWebApi.Controllers
                                             dr["Shinecode"], dr["TradePern"], dr["TradeAmt"], dr["AddnlPern"], dr["AddnlAmt"], dr["ProdAmt"], dr["TotalDiscountAmt"],
                                             dr["OtherPern"], dr["OtherAmt"], dr["Frieght"], dr["GrossAmt"], dr["RoundOfAmt"], dr["TaxAmt"], dr["NetAmt"], dr["Remarks"],
                                             dr["Narration"], listTrans.UserID, ModifyID, dtTransactionDetail);
-                                        if(dtSCResult.Columns.Count == 1)
+                                        if (dtSCResult.Columns.Count == 1)
                                         {
                                             bl.bl_Transaction_SC(2);
                                         }
                                         else
                                         {
                                             bl.bl_Transaction_SC(3);
-                                        }                                                                                   
+                                        }
                                     }
                                     #endregion
                                     list.Add(new SaveMessage()
@@ -2285,8 +2292,9 @@ namespace SampWebApi.Controllers
                                      bl.BL_dValidation(listTrans.GrossAmt), bl.BL_dValidation(listTrans.TaxAmt), bl.BL_dValidation(listTrans.TotalDiscAmt),
                                      bl.BL_dValidation(listTrans.NetAmt), bl.BL_nValidation(listTrans.UDFId), dtDocument, dtProd, dtSerialInfo, dtTempBachInfo, 1, bl.BL_nValidation(listTrans.CurrentStatus), null,
                                      0, bl.BL_nValidation(listTrans.TCSTaxAmt), bl.BL_nValidation(listTrans.TDSAmount), 0,
-                                     listTrans.Remarks, listTrans.Narration, bl.BL_nValidation(listTrans.DraftID), bl.BL_nValidation(listTrans.FilterTypeID), bl.BL_dValidation(listTrans.DiffValueGross), bl.BL_dValidation(listTrans.DiffValueNet));
-                                if (dtResult.Columns.Count > 1)
+                                     listTrans.Remarks, listTrans.Narration, bl.BL_nValidation(listTrans.DraftID), bl.BL_nValidation(listTrans.FilterTypeID), bl.BL_dValidation(listTrans.DiffValueGross),
+                                     bl.BL_dValidation(listTrans.DiffValueNet), bl.BL_nValidation(listTrans.POS));
+                            if (dtResult.Columns.Count > 1)
                             {
                                 bl.bl_Transaction(3);
                                 list.Add(new SaveMessage()
@@ -2412,13 +2420,13 @@ namespace SampWebApi.Controllers
                     return Ok(0);
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 bl.BL_WriteErrorMsginLog("Invoice", "invoice/save", ex.Message);
             }
             return Ok("No data found");
         }
-        
+
         public DataTable ToDataTable<T>(List<T> items)
         {
             DataTable dataTable = new DataTable(typeof(T).Name);
@@ -2466,8 +2474,8 @@ namespace SampWebApi.Controllers
                             //SendEmail(int nTranType, int nTranId, string strMachineName, string strMailID, int ConfigID)
                             //FileLocationwithname = PB.SaveAsPDF(Convert.ToInt32(TransID), Convert.ToInt32(DocID), Dns.GetHostName(), "", Convert.ToInt32(ConfigID));
                             bl.strDigits = strDigits;
-                            PB.GroupPDFPB(Convert.ToInt32(TransID), Convert.ToInt32(DocID), Convert.ToInt32(ConfigID), true, bl.BL_nValidation(Copies),CT);
-                            FileLocationwithname = PB.GroupPDFoutputPath;                            
+                            PB.GroupPDFPB(Convert.ToInt32(TransID), Convert.ToInt32(DocID), Convert.ToInt32(ConfigID), true, bl.BL_nValidation(Copies), CT);
+                            FileLocationwithname = PB.GroupPDFoutputPath;
                         }
                     }
                 }
@@ -2500,13 +2508,13 @@ namespace SampWebApi.Controllers
 
         [HttpGet]
         [Route("api/invoice/MailGenerate")]
-        public IHttpActionResult MailGenerate(string DocID, string TransID = "", string ConfigID = "", string Copies = "1",string DirectEmail = "")
+        public IHttpActionResult MailGenerate(string DocID, string TransID = "", string ConfigID = "", string Copies = "1", string DirectEmail = "")
         {
             List<SaveMessage> list = new List<SaveMessage>();
             try
-            {                
+            {
                 DataTable dtMailData = bl.BL_ExecuteParamSP("uspGetMailId", TransID, DocID);
-                if(dtMailData.Rows.Count > 0)
+                if (dtMailData.Rows.Count > 0)
                 {
                     string PartyEmail = !string.IsNullOrEmpty(dtMailData.Rows[6][0].ToString()) ? dtMailData.Rows[6][0].ToString() : DirectEmail;
                     if (!string.IsNullOrEmpty(PartyEmail))
@@ -2530,7 +2538,7 @@ namespace SampWebApi.Controllers
                             Message = "Party Mail ID not found"
                         });
                     }
-                }                                
+                }
             }
             catch (Exception ex)
             {
@@ -2584,7 +2592,7 @@ namespace SampWebApi.Controllers
                         }
                     }
                 }
-                
+
             }
             catch (Exception ex)
             {
@@ -2601,8 +2609,8 @@ namespace SampWebApi.Controllers
 
         [HttpGet]
         [Route("api/invoice/WhatsappGenerate")]
-        public IHttpActionResult WhatsappGenerate(string DocID, string TransID = "", string ConfigID = "", 
-            string Copies = "1",string APIURL = "",string DirectMobNo = "")
+        public IHttpActionResult WhatsappGenerate(string DocID, string TransID = "", string ConfigID = "",
+            string Copies = "1", string APIURL = "", string DirectMobNo = "")
         {
             List<SaveMessage> list = new List<SaveMessage>();
             try
@@ -2659,7 +2667,7 @@ namespace SampWebApi.Controllers
         [HttpGet]
         [Route("api/transactionprint/generateprint")]
         public IHttpActionResult TransprintPDFGenerate(int TransID = 0, int ConfigID = 0, string DocValue = "",
-            string Copies="1",string Branch = "0", string FromDate = null, string ToDate = null)
+            string Copies = "1", string Branch = "0", string FromDate = null, string ToDate = null)
         {
             try
             {
@@ -2708,7 +2716,7 @@ namespace SampWebApi.Controllers
                     }
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 bl.BL_WriteErrorMsginLog("Invoice", "transactionprint/generateprint", ex.Message);
             }
@@ -2756,7 +2764,7 @@ namespace SampWebApi.Controllers
                 };
                 return result;
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 bl.BL_WriteErrorMsginLog("Invoice", "invoice/downloadprint", ex.Message);
             }

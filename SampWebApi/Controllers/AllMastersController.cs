@@ -1945,7 +1945,7 @@ namespace SampWebApi.Controllers
                             PurchaseTradeDiscbeforeProdDisc = DDT.Rows[i]["PurchaseTradeDiscbeforeProdDisc"].ToString(),
                             SalesAddnlDiscbeforeProdDisc = DDT.Rows[i]["SalesAddnlDiscbeforeProdDisc"].ToString(),
                             SalesTradeDiscbeforeProdDisc = DDT.Rows[i]["SalesTradeDiscbeforeProdDisc"].ToString(),
-
+                            POSPricetype = DDT.Rows[i]["POSPricetype"].ToString(),
                             TCSPercentage = DDT.Rows[i]["TCSPercentage"].ToString(),
                             TCSApply = DDT.Rows[i]["TCSApply"].ToString(),
                             Bouncecharges = DDT.Rows[i]["Bouncecharges"].ToString(),
@@ -2048,6 +2048,7 @@ namespace SampWebApi.Controllers
                             RBSSalesReturn = DDT.Rows[i]["RBSSalesReturn"].ToString(),
                             RBSCollection = DDT.Rows[i]["RBSCollection"].ToString(),
                             TaxEditable = DDT.Rows[i]["TaxEditable"].ToString(),
+                            POSPricetype = DDT.Rows[i]["POSPricetype"].ToString(),
                             lstPaymode = pmlist,
                             lstConfigPasswords = lstpwd,
                             lstDocRefNoMandatory = listref
@@ -2082,7 +2083,8 @@ namespace SampWebApi.Controllers
                             lstMaster.CTPPoint, lstMaster.CTPPerPointAmount, lstMaster.UpdateVendorinProduct, lstMaster.Radius, lstMaster.SpotSalesPriceMode,
                             lstMaster.PurchaseAddnlDiscbeforeProdDisc, lstMaster.PurchaseTradeDiscbeforeProdDisc, lstMaster.SalesAddnlDiscbeforeProdDisc, lstMaster.SalesTradeDiscbeforeProdDisc,
                             lstMaster.AllowPostChequeDaysColl, lstMaster.ALSearchstartwith, lstMaster.AssignInvBeatSalesmanfrom, lstMaster.TCSPercentage, lstMaster.TCSApply, lstMaster.Bouncecharges,
-                            lstMaster.RBSInvoice, lstMaster.RBSSalesReturn, lstMaster.RBSCollection, lstMaster.TaxEditable, lstMaster.GridItemOrderby, lstMaster.GridALSearchstartwith);//, lstMaster.GridItemOrderby, lstMaster.GridALSearchstartwith
+                            lstMaster.RBSInvoice, lstMaster.RBSSalesReturn, lstMaster.RBSCollection, lstMaster.TaxEditable, lstMaster.GridItemOrderby, lstMaster.GridALSearchstartwith,
+                            lstMaster.POSPricetype);//, lstMaster.GridItemOrderby, lstMaster.GridALSearchstartwith
                 foreach (PaymodeAppconfig item in lstMaster.lstPaymode)
                 {
                     if (item.TypeID == "1")
