@@ -492,7 +492,7 @@ namespace SampWebApi.Controllers
                                 decimal DSProdDiscPern = 0, DSProdDiscAmt = 0, DSTradeDiscPern = 0, DSTradeDiscAmt = 0;
                                 if (TMode == 22 && OrderSchemeApply)//only for ordertaken
                                 {
-                                    OrgTradeDiscPern = 0;
+                                    OrgTradeDiscPern = bl.BL_dValidation(DDT2.Rows[k]["TradePern"].ToString());
                                     decimal dConvFact = 1;
                                     decimal ApplyPrice = DDT2.Rows.Count > 0 ? bl.BL_dValidation(DDT2.Rows[k]["ExclPrice"].ToString()) * dConvFact : 0;
                                     dtDiscScheme = new DataTable();
@@ -2275,9 +2275,11 @@ namespace SampWebApi.Controllers
                                     return Ok(list);
                                 }
                             }
-                            catch
+                            catch(Exception ex)
                             {
                                 bl.bl_Transaction(3);
+                                bl.BL_WriteErrorMsginLog("Invoice", "invoice/save", ex.Message);
+
                             }
                         }
                         else //  Draft

@@ -1,30 +1,41 @@
-﻿using SampWebApi.Models;
-using System;
-using System.Collections.Generic;
-using System.Data.SqlClient;
-using System.Data;
+﻿using DocumentFormat.OpenXml.InkML;
+using DocumentFormat.OpenXml.Office2010.Excel;
+using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Vml.Office;
+using DocumentFormat.OpenXml.Wordprocessing;
+using Microsoft.Win32;
+using Newtonsoft.Json;
+using SampWebApi.BuisnessLayer;
+using SampWebApi.Models;
+using SampWebApi.Utility;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.Processing;
+using System;
+using System.CodeDom;
+using System.CodeDom.Compiler;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Data;
+using System.Data.SqlClient;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Security.Permissions;
+using System.Security.Policy;
+using System.Web;
+using System.Web.Helpers;
 using System.Web.Http;
 using System.Web.Http.Cors;
-using SampWebApi.BuisnessLayer;
-using System.Configuration;
-using SampWebApi.Utility;
-using System.Web;
-using Newtonsoft.Json;
-using System.Security.Cryptography;
-using System.IO;
-using DocumentFormat.OpenXml.Spreadsheet;
+using System.Web.Services.Description;
+using System.Windows.Forms;
+using System.Xml;
+using System.Xml.Serialization;
 using Users = SampWebApi.Models.Users;
-using DocumentFormat.OpenXml.InkML;
-using DocumentFormat.OpenXml.Office2010.Excel;
-using System.Security.Policy;
-using DocumentFormat.OpenXml.Wordprocessing;
-using System.Diagnostics;
 
 namespace SampWebApi.Controllers
 {
@@ -557,6 +568,84 @@ namespace SampWebApi.Controllers
                                         return Ok(list);
                                     }
 
+                                    //validate exipiry with Webservice
+                                    #region Web Service check
+                                    DataTable dtCompanydata = bl.BL_ExecuteSqlQuery("select * from tblCompanyRegistration");
+                                    string strWebExpDate = dtCompanydata.Rows[0]["ExpiryDate"].ToString();
+                                    DateTime WebExpDate = Convert.ToDateTime(clsEncryptDecrypt.Decrypt(strWebExpDate));
+                                    if (WebExpDate.Date <= DateTime.Today.AddDays(3))
+                                    {
+                                        string WebServiceURL = ConfigurationManager.AppSettings["Webservicekey"];
+                                        object rtnKeyValue = new object();
+                                        Random Rkey = new Random();
+                                        string secretToken = Convert.ToString(Rkey.Next(10000, 99999));
+                                        var servicekey = dtCompanydata.Rows[0]["CompanyCode"].ToString() + "-" + secretToken;
+                                        string requestkey = clsEncryptDecrypt.Encrypt(servicekey);
+                                        object[] arr = new object[1] { requestkey };
+                                        try
+                                        {
+                                            rtnKeyValue = WSProxy.CallWebService(clsEncryptDecrypt.Decrypt(WebServiceURL), "GkService", "ValidateDetailswebshine", arr);//GetRenewalDatefromWEB
+                                            if (rtnKeyValue != null)//DateTime.TryParse(Convert.ToString(rtnKeyValue), out dDate)
+                                            {
+                                                DataTable dtTable = new DataTable();
+                                                string xml = GetXMLFromObject(rtnKeyValue);
+                                                dtTable = ConvXMLtoDataTable(xml);
+                                                if (dtTable.Rows.Count > 0)
+                                                {
+                                                    if (dtTable.Columns.Count > 1)
+                                                    {
+                                                        if (secretToken == clsEncryptDecrypt.Decrypt(dtTable.Rows[0][5].ToString()))
+                                                        {
+                                                            string expdate = clsEncryptDecrypt.Decrypt(dtTable.Rows[0][1].ToString());
+                                                            string[] strDatesplit = expdate.Split(new char[] { '/' });
+                                                            //change dd/MM/yyyy to yyyy-MM-dd
+                                                            string ConvDate = (strDatesplit[2] + "-" + strDatesplit[1] + "-" + strDatesplit[0]);
+                                                            string EncConvDate = clsEncryptDecrypt.Encrypt(ConvDate);
+
+                                                            bl.BL_ExecuteParamSP("uspUpdateCompanyExpiryDetails", dtCompanydata.Rows[0]["CompanyCode"].ToString(), EncConvDate,
+                                                                dtTable.Rows[0][3].ToString(), dtTable.Rows[0][4].ToString());
+                                                        }
+                                                        else
+                                                        {
+                                                            list.Add(new Users
+                                                            {
+                                                                Mode = "7",
+                                                                ResponseMessage = "Service : Unauthorized Secret Token"
+                                                            });
+                                                            return Ok(list);
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        list.Add(new Users
+                                                        {
+                                                            Mode = "7",
+                                                            ResponseMessage = "Service : Company Deatail not found in GKBS Server"
+                                                        });
+                                                        return Ok(list);
+                                                    }
+                                                }
+                                            }
+                                            else
+                                            {
+                                                list.Add(new Users
+                                                {
+                                                    Mode = "7",
+                                                    ResponseMessage = "Service : Invalid Service Keys"
+                                                });
+                                                return Ok(list);
+                                            }
+                                            //GKSShineBL.BL_ExecuteSqlQuery("UPDATE tblCompanyRegistration  SET column6 = '" + GKSShineBL.BL_Encrypt(strResult.ToString()) + "'");
+                                            //RegistryKey RegGKS = Registry.CurrentUser.OpenSubKey(@"Software\GKS\" + cmpcode, true);
+                                            //RegGKS.SetValue("Key3", GKSShineBL.BL_Encrypt(Convert.ToString(DateTime.Today.AddDays(15).ToShortDateString())));
+                                        }
+                                        catch (Exception ex)
+                                        {
+                                            bl.BL_WriteErrorMsginLog("Login", "Login - Service hit", ex.Message);
+                                        }
+                                    }
+                                    #endregion
+
                                     DateTime dtClssTKDate = Convert.ToDateTime(DDT.Rows[0]["UpdateClsDate"].ToString());
                                     if (dtClssTKDate.Date != DateTime.Today)
                                     {
@@ -763,6 +852,30 @@ namespace SampWebApi.Controllers
                 bl.BL_WriteErrorMsginLog("Login", "login/get", errorDetails);
             }
             return Ok();
+        }
+        public static string GetXMLFromObject(object obj)
+        {
+            XmlSerializer xmlSerializer = new XmlSerializer(obj.GetType());
+            StringWriter stringWriter = new StringWriter();
+            XmlWriter xmlWriter = new XmlTextWriter(stringWriter);
+            xmlSerializer.Serialize(xmlWriter, obj);
+            return stringWriter.ToString();
+        }
+        public DataTable ConvXMLtoDataTable(string xmlData)
+        {
+            StringReader theReader = new StringReader(xmlData);
+            DataSet theDataSet = new DataSet();
+            //theDataSet.Tables.Add();
+            theDataSet.ReadXml(theReader);
+
+            return theDataSet.Tables[0];
+        }
+        public static object GetObjectFromXML(string xml, Type objType)
+        {
+            StringReader stringReader = new StringReader(xml);
+            XmlReader xmlReader = new XmlTextReader(stringReader);
+            XmlSerializer xmlSerializer = new XmlSerializer(objType);
+            return xmlSerializer.Deserialize(xmlReader);
         }
         private static string GetDeviceVerificationMailBody(string OTPType,string loginUserName,string otp,string compCode,string compName,string locationHtml)
         {
@@ -1340,6 +1453,101 @@ Open Location </a>"
                 bl.BL_WriteErrorMsginLog("Login", "loginhistory/userdata", ex.Message);
             }
             return Ok();
+        }
+    }
+    /// <summary>
+    /// This is the Class which will call to the web service and generate wsdl and implement
+    /// </summary>
+    public class WSProxy
+    {
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="webServiceAsmxUrl">Web service url - EX : http://localhost:49931/Service1.asmx </param>
+        /// <param name="serviceName">Web service class name - EX : Service1 </param>
+        /// <param name="methodName">Web service method name - EX : "AddNumbers" webmethod or "HelloWorld" webmethod available inside "Service1" service class</param>
+        /// <param name="args">the arguments/parameters to be passed for the web service method - in case of "HelloWorld" webmethod, no parameters 
+        ///                    and in case of "AddNumbers" webmethod, two parameters</param>
+        /// <returns>the result returnd from the web service method</returns>
+        [SecurityPermissionAttribute(SecurityAction.Demand, Unrestricted = true)]
+        public static object CallWebService(string webServiceAsmxUrl, string serviceName, string methodName, object[] args)
+        {
+            System.Net.WebClient client = new System.Net.WebClient();
+
+            // Connect To the web service
+            System.IO.Stream stream = client.OpenRead(webServiceAsmxUrl + "?wsdl");
+
+            // Now read the WSDL file describing a service.
+            ServiceDescription description = ServiceDescription.Read(stream);
+
+            ///// LOAD THE DOM /////////
+
+            // Initialize a service description importer.
+
+            ServiceDescriptionImporter importer = new ServiceDescriptionImporter();
+            importer.ProtocolName = "Soap12"; // Use SOAP 1.2.
+            importer.AddServiceDescription(description, null, null);
+
+            // Generate a proxy client.
+            importer.Style = ServiceDescriptionImportStyle.Client;
+
+            // Generate properties to represent primitive values.
+            importer.CodeGenerationOptions = System.Xml.Serialization.CodeGenerationOptions.GenerateProperties;
+
+            // Initialize a Code-DOM tree into which we will import the service.
+            CodeNamespace nmspace = new CodeNamespace();
+            CodeCompileUnit unit1 = new CodeCompileUnit();
+            unit1.Namespaces.Add(nmspace);
+
+            // Import the service into the Code-DOM tree. This creates proxy code that uses the service.
+            ServiceDescriptionImportWarnings warning = importer.Import(nmspace, unit1);
+
+            if (warning == 0) // If zero then we are good to go
+            {
+
+                // Generate the proxy code
+                CodeDomProvider provider1 = CodeDomProvider.CreateProvider("CSharp");
+
+                // Compile the assembly proxy with the appropriate references
+                string[] assemblyReferences = new string[5] { "System.dll", "System.Web.Services.dll", "System.Web.dll", "System.Xml.dll", "System.Data.dll" };
+
+                CompilerParameters parms = new CompilerParameters(assemblyReferences);
+
+                CompilerResults results = provider1.CompileAssemblyFromDom(parms, unit1);
+
+                // Check For Errors
+                if (results.Errors.Count > 0)
+                {
+                    foreach (CompilerError oops in results.Errors)
+                    {
+                        System.Diagnostics.Debug.WriteLine("========Compiler error============");
+                        System.Diagnostics.Debug.WriteLine(oops.ErrorText);
+                    }
+                    throw new System.Exception("Compile Error Occured calling webservice. Check Debug ouput window.");
+                }
+
+                // Finally, Invoke the web service method
+
+                object wsvcClass = results.CompiledAssembly.CreateInstance(serviceName);
+
+                MethodInfo mi = wsvcClass.GetType().GetMethod(methodName);
+                object Result = null;
+                try
+                {
+                    object[] objArray = args;
+                    return mi.Invoke(wsvcClass, objArray);//
+                }
+                catch (TargetInvocationException ex)
+                {
+                    MessageBox.Show(ex.InnerException.Message);
+                }
+                return Result;
+            }
+
+            else
+            {
+                return null;
+            }
         }
     }
 }
