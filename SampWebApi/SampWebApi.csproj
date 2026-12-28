@@ -394,6 +394,7 @@
     <Compile Include="Controllers\MobileDeviceVerifyController.cs" />
     <Compile Include="Controllers\PartyProductAnalticReportController.cs" />
     <Compile Include="Controllers\PrintCustomizeController.cs" />
+    <Compile Include="Controllers\ProductGroupMappingController.cs" />
     <Compile Include="Controllers\ShinecodesController.cs" />
     <Compile Include="Controllers\StockDestructionController.cs" />
     <Compile Include="Controllers\SystemApprovalController.cs" />
