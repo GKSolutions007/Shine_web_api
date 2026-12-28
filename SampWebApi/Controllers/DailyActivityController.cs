@@ -642,6 +642,8 @@ namespace SampWebApi.Controllers
                             DiscPern = DDT.Rows[i][6].ToString(),
                             DiscAmt = DDT.Rows[i][7].ToString(),
                             Balance = DDT.Rows[i][8].ToString(),
+                            ReasonID = DDT.Rows[i][9].ToString(),
+                            ReasonName = DDT.Rows[i][10].ToString(),
                         });
                     }
                     return Ok(list);
@@ -683,194 +685,195 @@ namespace SampWebApi.Controllers
                         string ChequeBTDate = item.ChequeBTDate;
                         DataTable dtColHeader = bl.BL_ExecuteParamSP("uspGetSetWebCollectionData", 5, CollectionID);
 
-                            //DDT = bl.BL_ExecuteParamSP("uspGetSetWebCollectionData", Mode, CollectionIDs[i]);
-                            int nPaymentMode = bl.BL_nValidation(dtColHeader.Rows[0]["PaymentID"]);
-                            decimal dAmt = bl.BL_dValidation(dtColHeader.Rows[0]["Amt"]);
-                            dtHeader.Rows.Clear();
-                            DataRow CustRow = dtHeader.NewRow();
-                            CustRow["Date"] = dtColHeader.Rows[0]["DocDate"];
-                            CustRow["CoLLPYType"] = 0;
-                            CustRow["AccID"] = dtColHeader.Rows[0]["FAID"];
-                            CustRow["ColAmt"] = dAmt;
-                            CustRow["Balance"] = bl.BL_dValidation(dtColHeader.Rows[0]["AdvCollAmt"]);
-                            CustRow["DocRefNo"] = "Web Collection";
-                            CustRow["ColMode"] = nPaymentMode;
-                            CustRow["Status"] = 1;
-                            CustRow["ExAccId"] = 0;
-                            CustRow["UID"] = UserID;
-                            CustRow["Type"] = 0;
-                            CustRow["SerialNo"] = 1;
-                            CustRow["VisaPern"] = bl.BL_dValidation(0);
-                            CustRow["VisaAmt"] = bl.BL_dValidation(0);
-                            dtHeader.Rows.Add(CustRow);
+                        //DDT = bl.BL_ExecuteParamSP("uspGetSetWebCollectionData", Mode, CollectionIDs[i]);
+                        int nPaymentMode = bl.BL_nValidation(dtColHeader.Rows[0]["PaymentID"]);
+                        decimal dAmt = bl.BL_dValidation(dtColHeader.Rows[0]["Amt"]);
+                        dtHeader.Rows.Clear();
+                        DataRow CustRow = dtHeader.NewRow();
+                        CustRow["Date"] = dtColHeader.Rows[0]["DocDate"];
+                        CustRow["CoLLPYType"] = 0;
+                        CustRow["AccID"] = dtColHeader.Rows[0]["FAID"];
+                        CustRow["ColAmt"] = dAmt;
+                        CustRow["Balance"] = bl.BL_dValidation(dtColHeader.Rows[0]["AdvCollAmt"]);
+                        CustRow["DocRefNo"] = "Web Collection";
+                        CustRow["ColMode"] = nPaymentMode;
+                        CustRow["Status"] = 1;
+                        CustRow["ExAccId"] = 0;
+                        CustRow["UID"] = UserID;
+                        CustRow["Type"] = 0;
+                        CustRow["SerialNo"] = 1;
+                        CustRow["VisaPern"] = bl.BL_dValidation(0);
+                        CustRow["VisaAmt"] = bl.BL_dValidation(0);
+                        dtHeader.Rows.Add(CustRow);
 
-                            dtMopDetails.Rows.Clear();
+                        dtMopDetails.Rows.Clear();
 
-                            DataRow MopRow = dtMopDetails.NewRow();
-                            MopRow["AccID"] = dtColHeader.Rows[0]["FAID"];
+                        DataRow MopRow = dtMopDetails.NewRow();
+                        MopRow["AccID"] = dtColHeader.Rows[0]["FAID"];
 
-                            MopRow["Mode"] = nPaymentMode;
+                        MopRow["Mode"] = nPaymentMode;
 
-                            if (nPaymentMode == 2 || nPaymentMode == 3)
-                            {
+                        if (nPaymentMode == 2 || nPaymentMode == 3)
+                        {
                             MopRow["[Cheque/DD Number]"] = ChequeBTRefNo;// (dtColHeader.Rows[0]["ChequeNo"]);
-                            }
-                            if (nPaymentMode == 4 || nPaymentMode == 5)
-                            {
+                        }
+                        if (nPaymentMode == 4 || nPaymentMode == 5)
+                        {
                             MopRow["Neft"] = ChequeBTRefNo;// (dtColHeader.Rows[0]["ChequeNo"]);
-                            }
-                            if (nPaymentMode == 2 || nPaymentMode == 3 || nPaymentMode == 4)
-                            {
+                        }
+                        if (nPaymentMode == 2 || nPaymentMode == 3 || nPaymentMode == 4)
+                        {
                             MopRow["Date"] = ChequeBTDate;// dtColHeader.Rows[0]["ChequeDate"];
-                            }
-                            else
-                            {
-                                MopRow["Date"] = dtColHeader.Rows[0]["DocDate"];
-                            }
-                            MopRow["BankAccId"] = bl.BL_nValidation(dtColHeader.Rows[0]["BankAccountID"]);
-                            MopRow["Amt"] = dAmt;
-                            MopRow["IFSC"] = dtColHeader.Rows[0]["IFSCcode"];
-                            MopRow["Bank"] = bl.BL_nValidation(dtColHeader.Rows[0]["BankID"]);
-                            MopRow["Branch"] = dtColHeader.Rows[0]["BranchName"];
-                            MopRow["PayAt"] = null;
-                            MopRow["BankAccNo"] = dtColHeader.Rows[0]["BankAcNo"];
-                            MopRow["ChequeBkRefNo"] = "";
-                            MopRow["ChequeBookID"] = 0;
-                            MopRow["RecdAmt"] = dAmt;
-                            MopRow["SerialNo"] = 1;
-                            dtMopDetails.Rows.Add(MopRow);
-                            dtDetail.Rows.Clear();
-                            DataTable dtColDetails = bl.BL_ExecuteParamSP("uspGetSetWebCollectionData", 6, CollectionID);
-                            for (int J = 0; J < dtColDetails.Rows.Count; J++)
-                            {
-                                DataRow InvRow = dtDetail.NewRow();
-                                InvRow["AccID"] = bl.BL_nValidation(dtColHeader.Rows[0]["FAID"]);
-                                InvRow["DocPrefix"] = bl.BL_nValidation(dtColDetails.Rows[J]["InvDocPrefix"]);
-                                InvRow["DocValue"] = bl.BL_nValidation(dtColDetails.Rows[J]["DocValue"]);
-                                InvRow["DocID"] = bl.BL_nValidation(dtColDetails.Rows[J]["InvoiceID"]);
-                                InvRow["DocDate"] = Convert.ToString(dtColDetails.Rows[J]["InvDate"]);// DateTime.ParseExact(Convert.ToString(dtColDetails.Rows[J]["InvDate"]), "dd/MM/yyyy", CultureInfo.InvariantCulture);
-                                InvRow["Balance"] = bl.BL_dValidation(Convert.ToString(dtColDetails.Rows[J]["InvBalance"]));
-                                InvRow["ColValue"] = bl.BL_dValidation(Convert.ToString(dtColDetails.Rows[J]["AdjAmt"]));
-                                InvRow["AdjAmt"] = bl.BL_dValidation(Convert.ToString(dtColDetails.Rows[J]["WriteOff"]));
-                                InvRow["DiscPer"] = bl.BL_dValidation(Convert.ToString(dtColDetails.Rows[J]["DiscPern"]));
-                                InvRow["DiscAmt"] = bl.BL_dValidation(Convert.ToString(dtColDetails.Rows[J]["DiscAmt"]));
-                                decimal dbal = bl.BL_dValidation(dtColDetails.Rows[J]["InvBalance"]);
-                                decimal dCollValue = bl.BL_dValidation(dtColDetails.Rows[J]["AdjAmt"]);
-                                decimal dAdjAmt = bl.BL_dValidation(dtColDetails.Rows[J]["WriteOff"]);
-                                int nFullyAdj = (dbal == (dCollValue + (dAdjAmt < 0 ? 0 : dAdjAmt))) ? 1 : 0;
-                                InvRow["FullyAdj"] = nFullyAdj;
-                                InvRow["FullyAdjAmt"] = 0;
-                                InvRow["TotalAmtAdj"] = bl.BL_dValidation(dtColDetails.Rows[J]["TotAdjAmt"]);
-                                InvRow["TranType"] = 1;
-                                InvRow["SerialNo"] = 1;
-                                dtDetail.Rows.Add(InvRow);
-                            }
-                            int nBeatID = bl.BL_nValidation(dtColHeader.Rows[0]["BeatID"]);
-                            int nSMID = bl.BL_nValidation(dtColHeader.Rows[0]["SalesmanID"]);
-                            bl.bl_Transaction(1);
-                            DataTable dt = bl.bl_ManageTrans("uspValidateWebCollection", 1, CollectionID, CurrentStatus, UserID);
-                            if (dt.Rows.Count > 0)
-                            {
-                                ErrorIDs += CollectionID + ",";
-                                ErrorMsgs += dt.Rows[0][0].ToString() + ",";
-                                continue;
-                            }
-                            DataTable dtResult = new DataTable();
+                        }
+                        else
+                        {
+                            MopRow["Date"] = dtColHeader.Rows[0]["DocDate"];
+                        }
+                        MopRow["BankAccId"] = bl.BL_nValidation(dtColHeader.Rows[0]["BankAccountID"]);
+                        MopRow["Amt"] = dAmt;
+                        MopRow["IFSC"] = dtColHeader.Rows[0]["IFSCcode"];
+                        MopRow["Bank"] = bl.BL_nValidation(dtColHeader.Rows[0]["BankID"]);
+                        MopRow["Branch"] = dtColHeader.Rows[0]["BranchName"];
+                        MopRow["PayAt"] = null;
+                        MopRow["BankAccNo"] = dtColHeader.Rows[0]["BankAcNo"];
+                        MopRow["ChequeBkRefNo"] = "";
+                        MopRow["ChequeBookID"] = 0;
+                        MopRow["RecdAmt"] = dAmt;
+                        MopRow["SerialNo"] = 1;
+                        dtMopDetails.Rows.Add(MopRow);
+                        dtDetail.Rows.Clear();
+                        DataTable dtColDetails = bl.BL_ExecuteParamSP("uspGetSetWebCollectionData", 6, CollectionID);
+                        for (int J = 0; J < dtColDetails.Rows.Count; J++)
+                        {
+                            DataRow InvRow = dtDetail.NewRow();
+                            InvRow["AccID"] = bl.BL_nValidation(dtColHeader.Rows[0]["FAID"]);
+                            InvRow["DocPrefix"] = bl.BL_nValidation(dtColDetails.Rows[J]["InvDocPrefix"]);
+                            InvRow["DocValue"] = bl.BL_nValidation(dtColDetails.Rows[J]["DocValue"]);
+                            InvRow["DocID"] = bl.BL_nValidation(dtColDetails.Rows[J]["InvoiceID"]);
+                            InvRow["DocDate"] = Convert.ToString(dtColDetails.Rows[J]["InvDate"]);// DateTime.ParseExact(Convert.ToString(dtColDetails.Rows[J]["InvDate"]), "dd/MM/yyyy", CultureInfo.InvariantCulture);
+                            InvRow["Balance"] = bl.BL_dValidation(Convert.ToString(dtColDetails.Rows[J]["InvBalance"]));
+                            InvRow["ColValue"] = bl.BL_dValidation(Convert.ToString(dtColDetails.Rows[J]["AdjAmt"]));
+                            InvRow["AdjAmt"] = bl.BL_dValidation(Convert.ToString(dtColDetails.Rows[J]["WriteOff"]));
+                            InvRow["DiscPer"] = bl.BL_dValidation(Convert.ToString(dtColDetails.Rows[J]["DiscPern"]));
+                            InvRow["DiscAmt"] = bl.BL_dValidation(Convert.ToString(dtColDetails.Rows[J]["DiscAmt"]));
+                            decimal dbal = bl.BL_dValidation(dtColDetails.Rows[J]["InvBalance"]);
+                            decimal dCollValue = bl.BL_dValidation(dtColDetails.Rows[J]["AdjAmt"]);
+                            decimal dAdjAmt = bl.BL_dValidation(dtColDetails.Rows[J]["WriteOff"]);
+                            int nFullyAdj = (dbal == (dCollValue + (dAdjAmt < 0 ? 0 : dAdjAmt))) ? 1 : 0;
+                            InvRow["FullyAdj"] = nFullyAdj;
+                            InvRow["FullyAdjAmt"] = 0;
+                            InvRow["TotalAmtAdj"] = bl.BL_dValidation(dtColDetails.Rows[J]["TotAdjAmt"]);
+                            InvRow["TranType"] = 1;
+                            InvRow["SerialNo"] = 1;
+                            InvRow["ReasonID"] = bl.BL_nValidation(dtColDetails.Rows[J]["ReasonID"]);
+                            dtDetail.Rows.Add(InvRow);
+                        }
+                        int nBeatID = bl.BL_nValidation(dtColHeader.Rows[0]["BeatID"]);
+                        int nSMID = bl.BL_nValidation(dtColHeader.Rows[0]["SalesmanID"]);
+                        bl.bl_Transaction(1);
+                        DataTable dt = bl.bl_ManageTrans("uspValidateWebCollection", 1, CollectionID, CurrentStatus, UserID);
+                        if (dt.Rows.Count > 0)
+                        {
+                            ErrorIDs += CollectionID + ",";
+                            ErrorMsgs += dt.Rows[0][0].ToString() + ",";
+                            continue;
+                        }
+                        DataTable dtResult = new DataTable();
 
-                            dtResult = bl.bl_ManageTrans("uspManageFullColl",
-                                19, bl.BL_nValidation(0), dtHeader, dtDetail, dtMopDetails,
-                                0,
-                                nBeatID,
-                                nSMID,
-                                0,
-                                dtDenominationPMDetail, 1, 0,
-                                1,
-                                0, Remarks,Narration,
-                                //dtColHeader.Rows[0]["Remarks"].ToString(), dtColHeader.Rows[0]["Narration"].ToString(),
-                                bl.BL_nValidation(dtColHeader.Rows[0]["BranchID"])
-                                );
-                            if (dtResult.Columns.Count == 1)
-                            {
-                                int nScopeInvID = bl.BL_nValidation(dtResult.Rows[0][0].ToString());
+                        dtResult = bl.bl_ManageTrans("uspManageFullColl",
+                            19, bl.BL_nValidation(0), dtHeader, dtDetail, dtMopDetails,
+                            0,
+                            nBeatID,
+                            nSMID,
+                            0,
+                            dtDenominationPMDetail, 1, 0,
+                            1,
+                            0, Remarks, Narration,
+                            //dtColHeader.Rows[0]["Remarks"].ToString(), dtColHeader.Rows[0]["Narration"].ToString(),
+                            bl.BL_nValidation(dtColHeader.Rows[0]["BranchID"])
+                            );
+                        if (dtResult.Columns.Count == 1)
+                        {
+                            int nScopeInvID = bl.BL_nValidation(dtResult.Rows[0][0].ToString());
 
-                                bl.bl_Transaction(2);
-                                bl.BL_ExecuteParamSP("uspGetSetWebCollectionData", 7, CollectionID, nScopeInvID);
-                                //list.Add(new SaveMessage()
-                                //{
-                                //    ID = nScopeInvID.ToString(),
-                                //    MsgID = "0",
-                                //    Message = "Saved Successfully"
-                                //});
-                                //return Ok(list);
-                            }
-                            else
-                            {
-                                bl.bl_Transaction(3);
+                            bl.bl_Transaction(2);
+                            bl.BL_ExecuteParamSP("uspGetSetWebCollectionData", 7, CollectionID, nScopeInvID);
+                            //list.Add(new SaveMessage()
+                            //{
+                            //    ID = nScopeInvID.ToString(),
+                            //    MsgID = "0",
+                            //    Message = "Saved Successfully"
+                            //});
+                            //return Ok(list);
+                        }
+                        else
+                        {
+                            bl.bl_Transaction(3);
 
-                                string ErrMsg = "";
-                                string[] strErrorList = dtResult.Rows[0][0].ToString().Split('$');
-                                if (strErrorList.Length == 1)
+                            string ErrMsg = "";
+                            string[] strErrorList = dtResult.Rows[0][0].ToString().Split('$');
+                            if (strErrorList.Length == 1)
+                            {
+                                if (strErrorList[0].Trim().ToUpper() == "PAYMENTSTATUS")
                                 {
-                                    if (strErrorList[0].Trim().ToUpper() == "PAYMENTSTATUS")
-                                    {
-                                        ErrMsg = "Payment mode status changed";
-                                    }
-                                    if (strErrorList[0].Trim().ToUpper() == "ACC")
-                                    {
-                                        ErrMsg = "Account name already deactivated";
-                                    }
-                                    if (strErrorList[0].Trim().ToUpper() == "CASH")
-                                    {
-                                        ErrMsg = "You don't have enough amount in account";
-                                    }
-                                    if (strErrorList[0].Trim().ToUpper() == "BANKACC")
-                                    {
-                                        ErrMsg = "Bank Account already deactivated";
-                                    }
-                                    if (strErrorList[0].Trim().ToUpper() == "BALANCE")
-                                    {
-                                        ErrMsg = "You don't have enough amount in account";
-                                    }
-                                    if (strErrorList[0].Trim().ToUpper() == "CHEQUE")
-                                    {
-                                        ErrMsg = "Cheque book permission changed";
-                                    }
-                                    if (strErrorList[0].Trim().ToUpper() == "CHEQUESTATUS")
-                                    {
-                                        ErrMsg = "Cheque book status already changed";
-                                    }
-                                    if (strErrorList[0].Trim().ToUpper() == "DOCUMENTSTATUS")
-                                    {
-                                        ErrMsg = "This document already processed";
-                                    }
-                                    else
-                                    {
-                                        ErrMsg = strErrorList[0].Trim();
-                                    }
+                                    ErrMsg = "Payment mode status changed";
+                                }
+                                if (strErrorList[0].Trim().ToUpper() == "ACC")
+                                {
+                                    ErrMsg = "Account name already deactivated";
+                                }
+                                if (strErrorList[0].Trim().ToUpper() == "CASH")
+                                {
+                                    ErrMsg = "You don't have enough amount in account";
+                                }
+                                if (strErrorList[0].Trim().ToUpper() == "BANKACC")
+                                {
+                                    ErrMsg = "Bank Account already deactivated";
+                                }
+                                if (strErrorList[0].Trim().ToUpper() == "BALANCE")
+                                {
+                                    ErrMsg = "You don't have enough amount in account";
+                                }
+                                if (strErrorList[0].Trim().ToUpper() == "CHEQUE")
+                                {
+                                    ErrMsg = "Cheque book permission changed";
+                                }
+                                if (strErrorList[0].Trim().ToUpper() == "CHEQUESTATUS")
+                                {
+                                    ErrMsg = "Cheque book status already changed";
+                                }
+                                if (strErrorList[0].Trim().ToUpper() == "DOCUMENTSTATUS")
+                                {
+                                    ErrMsg = "This document already processed";
                                 }
                                 else
                                 {
-                                    int nDocPrefix = bl.BL_nValidation(strErrorList[1]);
-                                    int nDocIdent = bl.BL_nValidation(strErrorList[2]);
-                                    if (strErrorList[0].Trim().ToUpper() == "DOCUMENTAMOUNT")
-                                    {
-                                        ErrMsg = "Document amount was changed";
-                                    }
-                                    if (strErrorList[0].Trim().ToUpper() == "DOCUMENTSTATUS")
-                                    {
-                                        ErrMsg = "This document already processed";
-                                    }
-                                    else
-                                    {
-                                        ErrMsg = strErrorList[0].Trim();
-                                    }
-
+                                    ErrMsg = strErrorList[0].Trim();
                                 }
-                                ErrorIDs += CollectionID + ",";
-                                ErrorMsgs += ErrMsg + ",";
+                            }
+                            else
+                            {
+                                int nDocPrefix = bl.BL_nValidation(strErrorList[1]);
+                                int nDocIdent = bl.BL_nValidation(strErrorList[2]);
+                                if (strErrorList[0].Trim().ToUpper() == "DOCUMENTAMOUNT")
+                                {
+                                    ErrMsg = "Document amount was changed";
+                                }
+                                if (strErrorList[0].Trim().ToUpper() == "DOCUMENTSTATUS")
+                                {
+                                    ErrMsg = "This document already processed";
+                                }
+                                else
+                                {
+                                    ErrMsg = strErrorList[0].Trim();
+                                }
 
                             }
-                        
+                            ErrorIDs += CollectionID + ",";
+                            ErrorMsgs += ErrMsg + ",";
+
+                        }
+                    }
                         //loop end
                         list.Add(new SaveMessage()
                         {
@@ -880,7 +883,7 @@ namespace SampWebApi.Controllers
                             RowID = ErrorIDs
                         });
                         return Ok(list);
-                    }
+                    
                 }
             }
             catch (Exception ex)
@@ -952,6 +955,7 @@ namespace SampWebApi.Controllers
                             Bankname = DDT.Rows[i][18].ToString(),
                             OSAmt = DDT.Rows[i][19].ToString(),
                             ChequeValue = DDT.Rows[i]["ChqAging"].ToString(),
+                            ReasonGiven = DDT.Rows[i]["ReasonGiven"].ToString() != "0" ? "1" : "0", 
                         });
                     }
                     var data = from users in list
@@ -977,7 +981,8 @@ namespace SampWebApi.Controllers
                                        StatusID = users.Status,
                                        Status = users.Bankname,
                                        OSAmt = users.OSAmt,
-                                       ChequeAging = users.ChequeValue
+                                       ChequeAging = users.ChequeValue,
+                                       ReasonGiven = users.ReasonGiven
                                    };
 
                     return Ok(data);

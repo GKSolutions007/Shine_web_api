@@ -7,6 +7,7 @@ using Newtonsoft.Json;
 using SampWebApi.BuisnessLayer;
 using SampWebApi.Models;
 using SampWebApi.Utility;
+using SixLabors.ImageSharp;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -275,52 +276,86 @@ namespace SampWebApi.Controllers
                 DataTable DDT = new DataTable();
                 DataSet DS = new DataSet();
                 DataTable dtdata = bl.BL_ExecuteParamSP("uspGetFullGSTInfoReport", "S", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[0].TableName = "Sales";
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "Sales";
+                }
 
                 dtdata = bl.BL_ExecuteParamSP("uspGetFullGSTInfoReport", "SR", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[1].TableName = "Sales Return";
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "Sales Return";
+                }
 
                 dtdata = bl.BL_ExecuteParamSP("uspGetFullGSTInfoReport", "P", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[2].TableName = "Purchase";
-
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "Purchase";
+                }
                 dtdata = bl.BL_ExecuteParamSP("uspGetFullGSTInfoReport", "PR", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[3].TableName = "Purchase Return";
-
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "Purchase Return";
+                }
                 dtdata = bl.BL_ExecuteParamSP("uspGetFullGSTInfoReport", "PV", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[4].TableName = "Payable Voucher";
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "Payable Voucher";
+                }
                 dtdata = bl.BL_ExecuteParamSP("uspGetFullGSTInfoReport", "RV", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[5].TableName = "Recievable Vouncer";
-
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "Recievable Vouncer";
+                }
 
                 dtdata = bl.BL_ExecuteParamSP("uspLatestGSTReportInfo", "b2b", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[6].TableName = "b2b";
-
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "b2b";
+                }
                 dtdata = bl.BL_ExecuteParamSP("uspLatestGSTReportInfo", "b2cl", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[7].TableName = "b2cl";
-
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "b2cl";
+                }
                 dtdata = bl.BL_ExecuteParamSP("uspLatestGSTReportInfo", "b2cs", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[8].TableName = "b2cs";
-
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "b2cs";
+                }
                 dtdata = bl.BL_ExecuteParamSP("uspLatestGSTReportInfo", "cdnr", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[9].TableName = "cdnr";
-
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "cdnr";
+                }
                 dtdata = bl.BL_ExecuteParamSP("uspLatestGSTReportInfo", "cdnur", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[10].TableName = "cdnur";
-
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "cdnur";
+                }
                 dtdata = bl.BL_ExecuteParamSP("uspLatestGSTReportInfo", "HSN", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[11].TableName = "HSN";
-
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "HSN";
+                }
                 dtdata = bl.BL_ExecuteParamSP("uspLatestGSTReportInfo", "HSNB2B", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[12].TableName = "hsn(b2b)";
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "hsn(b2b)";
+                }
                 dtdata = bl.BL_ExecuteParamSP("uspLatestGSTReportInfo", "HSNB2C", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[13].TableName = "hsn(b2c)";
-
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "hsn(b2c)";
+                }
                 //dtdata = bl.BL_ExecuteParamSP("uspLatestGSTReportInfo", "Extempted", FromDate,ToDate, EInvOnly);
                 //DS.Tables.Add(dtdata); DS.Tables[14].TableName = "Extempted";
 
                 dtdata = bl.BL_ExecuteParamSP("uspLatestGSTReportInfo", "Documents", FromDate, ToDate, EInvOnly, Branch);
-                DS.Tables.Add(dtdata); DS.Tables[14].TableName = "Documents";
-
+                if (dtdata.Rows.Count > 0)
+                {
+                    DS.Tables.Add(dtdata); DS.Tables[DS.Tables.Count - 1].TableName = "Documents";
+                }
 
                 strSheetName = "Data";
                 strFileName = "GST_Report_" + DateTime.Now.ToString("yyyyMMddHHmmss");

@@ -1900,6 +1900,11 @@ namespace SampWebApi.Controllers
                             DecimalValues = DDT.Rows[i]["DecimalValues"].ToString(),
                             Showallstatus = DDT.Rows[i]["Showallstatus"].ToString(),
                             ItemOrderby = DDT.Rows[i]["ItemOrderby"].ToString(),
+                            ALSearchstartwith = DDT.Rows[i]["ALSearchstartwith"].ToString(),
+
+                            GridItemOrderby = DDT.Rows[i]["GridItemOrderby"].ToString(),
+                            GridALSearchstartwith = DDT.Rows[i]["GridALSearchstartwith"].ToString(),
+                            
                             EnableReturnPrice = DDT.Rows[i]["EnableReturnPrice"].ToString(),
                             VisaPern = DDT.Rows[i]["VisaPern"].ToString(),
                             DefaultCustID = DDT.Rows[i]["DefaultCustID"].ToString(),
@@ -1907,7 +1912,7 @@ namespace SampWebApi.Controllers
                             UPIName = DDT.Rows[i]["UPIName"].ToString(),
                             WriteoffAmt = DDT.Rows[i]["WriteoffAmt"].ToString(),
                             AllSalesmanInvoice = DDT.Rows[i]["AllSalesmanInvoice"].ToString(),
-                            ALSearchstartwith = DDT.Rows[i]["ALSearchstartwith"].ToString(),
+                            
                             AllowPrint = DDT.Rows[i]["AllowPrint"].ToString(),
                             ApplySchemeinQuotation = DDT.Rows[i]["ApplySchemeinQuotation"].ToString(),
                             AssignInvBeatSalesmanfrom = DDT.Rows[i]["AssignInvBeatSalesmanfrom"].ToString(),
@@ -1940,7 +1945,7 @@ namespace SampWebApi.Controllers
                             PurchaseTradeDiscbeforeProdDisc = DDT.Rows[i]["PurchaseTradeDiscbeforeProdDisc"].ToString(),
                             SalesAddnlDiscbeforeProdDisc = DDT.Rows[i]["SalesAddnlDiscbeforeProdDisc"].ToString(),
                             SalesTradeDiscbeforeProdDisc = DDT.Rows[i]["SalesTradeDiscbeforeProdDisc"].ToString(),
-
+                            POSPricetype = DDT.Rows[i]["POSPricetype"].ToString(),
                             TCSPercentage = DDT.Rows[i]["TCSPercentage"].ToString(),
                             TCSApply = DDT.Rows[i]["TCSApply"].ToString(),
                             Bouncecharges = DDT.Rows[i]["Bouncecharges"].ToString(),
@@ -1995,6 +2000,8 @@ namespace SampWebApi.Controllers
                             Showallstatus = DDT.Rows[i]["Showallstatus"].ToString(),
                             ItemOrderby = DDT.Rows[i]["ItemOrderby"].ToString(),
                             ALSearchstartwith = DDT.Rows[i]["ALSearchstartwith"].ToString(),
+                            GridItemOrderby = DDT.Rows[i]["GridItemOrderby"].ToString(),
+                            GridALSearchstartwith = DDT.Rows[i]["GridALSearchstartwith"].ToString(),
                             EnableReturnPrice = DDT.Rows[i]["EnableReturnPrice"].ToString(),
                             VisaPern = DDT.Rows[i]["VisaPern"].ToString(),
                             DefaultCustID = DDT.Rows[i]["DefaultCustID"].ToString(),
@@ -2041,6 +2048,7 @@ namespace SampWebApi.Controllers
                             RBSSalesReturn = DDT.Rows[i]["RBSSalesReturn"].ToString(),
                             RBSCollection = DDT.Rows[i]["RBSCollection"].ToString(),
                             TaxEditable = DDT.Rows[i]["TaxEditable"].ToString(),
+                            POSPricetype = DDT.Rows[i]["POSPricetype"].ToString(),
                             lstPaymode = pmlist,
                             lstConfigPasswords = lstpwd,
                             lstDocRefNoMandatory = listref
@@ -2075,7 +2083,8 @@ namespace SampWebApi.Controllers
                             lstMaster.CTPPoint, lstMaster.CTPPerPointAmount, lstMaster.UpdateVendorinProduct, lstMaster.Radius, lstMaster.SpotSalesPriceMode,
                             lstMaster.PurchaseAddnlDiscbeforeProdDisc, lstMaster.PurchaseTradeDiscbeforeProdDisc, lstMaster.SalesAddnlDiscbeforeProdDisc, lstMaster.SalesTradeDiscbeforeProdDisc,
                             lstMaster.AllowPostChequeDaysColl, lstMaster.ALSearchstartwith, lstMaster.AssignInvBeatSalesmanfrom, lstMaster.TCSPercentage, lstMaster.TCSApply, lstMaster.Bouncecharges,
-                            lstMaster.RBSInvoice, lstMaster.RBSSalesReturn, lstMaster.RBSCollection, lstMaster.TaxEditable);
+                            lstMaster.RBSInvoice, lstMaster.RBSSalesReturn, lstMaster.RBSCollection, lstMaster.TaxEditable, lstMaster.GridItemOrderby, lstMaster.GridALSearchstartwith,
+                            lstMaster.POSPricetype);//, lstMaster.GridItemOrderby, lstMaster.GridALSearchstartwith
                 foreach (PaymodeAppconfig item in lstMaster.lstPaymode)
                 {
                     if (item.TypeID == "1")

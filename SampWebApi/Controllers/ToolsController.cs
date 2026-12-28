@@ -328,7 +328,58 @@ namespace SampWebApi.Controllers
             }
             return Ok();
         }
+        [HttpGet]
+        [Route("api/ReasonMapping/get")]
+        public IHttpActionResult GetReasonMapping(int TransID)
+        {
+            try
+            {
+                DataTable DDT = bl.BL_ExecuteParamSP("uspManageReasonMapping", 1, TransID);
+                return Ok(DDT);
+            }
+            catch (Exception ex)
+            {
+                bl.BL_WriteErrorMsginLog("Tools", "ReasonMapping/get", ex.Message);
+            }
+            return Ok();
+        }
 
+        [HttpPost]
+        [Route("api/ReasonMapping/save")]
+        public IHttpActionResult saveReasonMapping(List<BranchMapping> lstProfiles)
+        {
+            try
+            {
+                List<SaveMessage> list = new List<SaveMessage>();
+                if (lstProfiles != null)
+                {
+                    foreach (BranchMapping item in lstProfiles)
+                    {
+                        bl.BL_ExecuteParamSP("uspManageReasonMapping", 2, item.RoleID, item.BranchID, item.Active,
+                            item.UserID);
+                    }
+                    list.Add(new SaveMessage()
+                    {
+                        ID = 0.ToString(),
+                        MsgID = "0",
+                        Message = "Saved successfully"
+                    });
+                    return Ok(list);
+                }
+                list.Add(new SaveMessage()
+                {
+                    ID = 0.ToString(),
+                    MsgID = "1",
+                    Message = "Data not saved. Try again"
+                });
+                return Ok(list);
+            }
+            catch (Exception ex)
+            {
+                bl.BL_WriteErrorMsginLog("Tools", "ReasonMapping/save", ex.Message);
+            }
+            return Ok();
+        }
 
         [HttpGet]
         [Route("api/BranchMapping/getByRole")]

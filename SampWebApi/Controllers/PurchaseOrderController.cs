@@ -477,6 +477,19 @@ namespace SampWebApi.Controllers
                         dtProd.Columns.Add("Serial", typeof(int));
                         dtProd.Columns.Add("UomCR", typeof(decimal));
                     }
+                    DataTable dtGSTInfo = new DataTable();
+                    dtGSTInfo.Columns.Add("TransID", typeof(int));
+                    dtGSTInfo.Columns.Add("TransIdentID", typeof(int));
+                    dtGSTInfo.Columns.Add("ProdID", typeof(int));
+                    dtGSTInfo.Columns.Add("TaxID", typeof(int));
+                    dtGSTInfo.Columns.Add("GSTTaxTypeID", typeof(int));
+                    dtGSTInfo.Columns.Add("TaxTypeID", typeof(int));
+                    dtGSTInfo.Columns.Add("TaxCompID", typeof(int));
+                    dtGSTInfo.Columns.Add("TaxCompPern", typeof(decimal));
+                    dtGSTInfo.Columns.Add("TaxCompAmount", typeof(decimal));
+                    dtGSTInfo.Columns.Add("GrossAmount", typeof(decimal));
+                    dtGSTInfo.Columns.Add("TransSerial", typeof(int));
+                    dtGSTInfo.Columns.Add("SerialNo", typeof(int));
                     DataTable dtProducts = ToDataTable(listTrans.lstProdGrid);
                     List<SaveMessage> list = new List<SaveMessage>();
                     if (listTrans.TransMode != "4")
@@ -525,8 +538,70 @@ namespace SampWebApi.Controllers
                                 }
                                 else
                                 {
-                                    bl.bl_Transaction(2);
                                     int nBillScopeID = bl.BL_nValidation(dtResult.Rows[0][0]);
+                                    if (dtProd.Rows.Count > 0)
+                                    {
+                                        int nProdID = 0, nTaxID = 0, nTaxTypeID = 0, SRSerial = 1, nTranSerial = 1;
+                                        decimal dQtnGrossAmount = 0.00M, dQtys = 0.00M;
+                                        dtGSTInfo.Rows.Clear();
+                                        for (int nCount = 0; nCount < dtProd.Rows.Count; nCount++)
+                                        {
+                                            //if (bl.BL_dValidation(dtProd.Rows[nCount]["Qty"]) > 0)
+                                            //{
+                                            nProdID = bl.BL_nValidation(dtProd.Rows[nCount]["ProdId"]);
+                                            nTaxID = bl.BL_nValidation(dtProd.Rows[nCount]["TaxID"]);
+                                            nTaxTypeID = 1;// bl.BL_nValidation(listTrans.TaxTypeID);
+                                            decimal dMRP = 0;// bl.BL_dValidation(dtProd.Rows[nCount]["MRP"].ToString());
+                                            DataTable dtMTdetail = bl.bl_ManageTrans("uspGetTaxCumulative", nTaxID, nTaxTypeID, 1);
+                                            decimal dApponMRPCum = dtMTdetail.Select("AppOn = -1")
+                                          .Select(r => Convert.ToDecimal(r["CumulativeTax"]))
+                                          .DefaultIfEmpty(0)
+                                          .Sum();
+                                            dQtnGrossAmount = bl.BL_dValidation(dtProd.Rows[nCount]["GrossAmt"]);
+
+                                            //DataTable getConvFact = bl.BL_ExecuteSqlQuery("select dbo.fnGetConvertionFact(" + bl.BL_nValidation(dtProd.Rows[nCount]["UomGrpID"]) + "," + bl.BL_nValidation(dtProd.Rows[nCount]["UomId"]) + ")");
+
+                                            dQtys = (bl.BL_dValidation(dtProd.Rows[nCount]["Qty"])) * 1;// bl.BL_dValidation(dtResult.Rows[0][0]);
+                                            decimal newgrossamt = dApponMRPCum == 0 ? dQtnGrossAmount : bl.ReturnGrossorMRPTaxAmt(1, nTaxID, nTaxTypeID, dQtnGrossAmount,
+                                                   dMRP * dQtys, true);
+                                            DataTable dtTaxCompInfo = bl.bl_ManageTrans("uspGetTaxCompInfo", nTaxID, nTaxTypeID);
+                                            if (dtTaxCompInfo.Rows.Count > 0)
+                                            {
+                                                bool ValidtoCalc = false;
+
+                                                for (int nTaxComp = 0; nTaxComp < dtTaxCompInfo.Rows.Count; nTaxComp++)
+                                                {
+                                                    ValidtoCalc = true;
+                                                    //nTaxTypeID == 1 && bl.BL_nValidation(dtTaxCompInfo.Rows[nTaxComp][1]) == 1 ||
+                                                    //       nTaxTypeID == 2 && bl.BL_nValidation(dtTaxCompInfo.Rows[nTaxComp][1]) == 2 ? false : true;
+                                                    DataRow dr = dtGSTInfo.NewRow();
+                                                    dr["TransID"] = 3;
+                                                    dr["TransIdentID"] = nBillScopeID;
+                                                    dr["ProdID"] = nProdID;
+                                                    dr["TaxID"] = nTaxID;
+                                                    dr["GSTTaxTypeID"] = bl.BL_nValidation(dtTaxCompInfo.Rows[nTaxComp][1]);
+                                                    dr["TaxTypeID"] = nTaxTypeID;
+                                                    dr["TaxCompID"] = bl.BL_nValidation(dtTaxCompInfo.Rows[nTaxComp][0]);
+                                                    dr["TaxCompPern"] = bl.BL_dValidation(dtTaxCompInfo.Rows[nTaxComp][2]);
+                                                    dr["TaxCompAmount"] = ValidtoCalc ? ((newgrossamt * bl.BL_dValidation(dtTaxCompInfo.Rows[nTaxComp][2])) / 100) :
+                                                            bl.BL_dValidation(dtTaxCompInfo.Rows[nTaxComp][2]) * dQtys;//dQtnGrossAmount
+                                                    dr["GrossAmount"] = newgrossamt;// dQtnGrossAmount;
+                                                                                    //dr["TransSerial"] = nTranSerial;
+                                                    dr["TransSerial"] = (nCount + 1);
+                                                    dr["SerialNo"] = SRSerial;
+                                                    dtGSTInfo.Rows.Add(dr);
+                                                    SRSerial++;
+                                                }
+                                                nTranSerial++;
+                                            }
+                                            //}
+                                        }
+                                        if (dtGSTInfo.Rows.Count > 0)
+                                        {
+                                            bl.bl_ManageTrans("uspSaveTranGSTInfo", dtGSTInfo);
+                                        }
+                                    }
+                                    bl.bl_Transaction(2);
                                     list.Add(new SaveMessage()
                                     {
                                         ID = nBillScopeID.ToString(),

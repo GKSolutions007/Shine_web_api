@@ -56,7 +56,7 @@ namespace SampWebApi.Models
         public string CurrentStatus { get; set; }
         public string AdjustInvoiceID { get; set; }
         public string FilterTypeID { get; set; }
-
+        public string POS { get; set; }
         public string VehicleNo { get; set; }
         public string Distance { get; set; }
         public string TransportType { get; set; }
@@ -393,6 +393,7 @@ namespace SampWebApi.Models
         public string Narration { get; set; }
         public string BankTransferValue { get; set; }
         public string Jsonlstadjdocs { get; set; }
+        public string ReasonGiven { get; set; }
     }
     public class WebCollectionmodel
     {
@@ -426,6 +427,8 @@ namespace SampWebApi.Models
         public string AssignInvoiceID { get; set; }
         public string DiscPern { get; set; }
         public string DiscAmt { get; set; }
+        public string ReasonID { get; set; }
+        public string ReasonName { get; set; }
     }
     public class SRExistsbatchget
     {

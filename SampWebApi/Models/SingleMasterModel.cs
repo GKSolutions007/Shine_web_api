@@ -314,6 +314,9 @@ namespace SampWebApi.Models
         public string DecimalValues { get; set; }
         public string Showallstatus { get; set; }
         public string ItemOrderby { get; set; }
+        public string ALSearchstartwith { get; set; }
+        public string GridItemOrderby { get; set; }
+        public string GridALSearchstartwith { get; set; }
         public string EnableReturnPrice { get; set; }
         public string VisaPern { get; set; }
         public string DefaultCustID { get; set; }
@@ -333,13 +336,13 @@ namespace SampWebApi.Models
         public string PurchaseTradeDiscbeforeProdDisc { get; set; }
         public string SalesAddnlDiscbeforeProdDisc { get; set; }
         public string SalesTradeDiscbeforeProdDisc { get; set; }
-
+        public string POSPricetype { get; set; }
         public string SalesOneView { get; set; }       
         public string ItemsperPage { get; set; }
         public string Invoiceallowduplicateitem { get; set; }
         public string CommonAgeingCreditDays { get; set; }
         public string AllowPostChequeDaysColl { get; set; }
-        public string ALSearchstartwith { get; set; }
+        
         
         public string RestrictBlocklistinInvoice { get; set; }
         public string RetainDate {  get; set; }
