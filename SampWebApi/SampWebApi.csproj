@@ -410,6 +410,7 @@
     <Compile Include="Models\DeliveryModel.cs" />
     <Compile Include="Models\MessageBoxModel.cs" />
     <Compile Include="Models\PrintCustomizeModel.cs" />
+    <Compile Include="Models\ProductGroupMappingModel.cs" />
     <Compile Include="Models\RefreshToken.cs" />
     <Compile Include="Printing\clsExcelOpenreadwrite.cs" />
     <Compile Include="Printing\PrintBase.cs" />
