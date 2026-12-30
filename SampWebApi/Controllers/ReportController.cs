@@ -17,6 +17,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Net.Mail;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Web.Http;
@@ -784,5 +785,109 @@ namespace SampWebApi.Controllers
             }
             return Ok();
         }
+        public class MailExportRequest
+        {
+            public string ToEmails { get; set; }   // comma / semicolon separated
+            public string FileName { get; set; }
+            public string FileBase64 { get; set; }
+            public string ReportName { get; set; }
+        }
+
+        [HttpPost]
+        [Route("api/reportexport/mailexcel")]
+        public IHttpActionResult MailExportedExcel([FromBody] MailExportRequest req)
+        {
+            try
+            {
+                if (req == null || string.IsNullOrWhiteSpace(req.ToEmails) || string.IsNullOrWhiteSpace(req.FileBase64))
+                    return BadRequest("Email address and Excel data are required.");
+
+                var emails = req.ToEmails.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(e => e.Trim()).Where(e => e.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                var emailRegex = new System.Text.RegularExpressions.Regex(@"^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$");
+                if (emails.Count == 0 || emails.Any(e => !emailRegex.IsMatch(e)))
+                    return BadRequest("Invalid email address.");
+
+                // Excel File Location
+                string pdfFilePath = AppDomain.CurrentDomain.BaseDirectory + "\\reportexport\\";
+                if (!Directory.Exists(pdfFilePath)) Directory.CreateDirectory(pdfFilePath);
+
+                // Keep only a safe file name (no path characters)
+                string baseName = System.IO.Path.GetFileNameWithoutExtension(req.FileName ?? "Report");
+                foreach (char c in System.IO.Path.GetInvalidFileNameChars()) baseName = baseName.Replace(c, '_');
+                if (string.IsNullOrWhiteSpace(baseName)) baseName = "Report";
+                string savedName = baseName + ".xlsx";
+                string fullPath = System.IO.Path.Combine(pdfFilePath, savedName);
+                
+                System.IO.File.WriteAllBytes(fullPath, Convert.FromBase64String(req.FileBase64));
+                DataTable dtMailData = bl.BL_ExecuteParamSP("uspGetMailId", 0, 0);
+                
+                string from = dtMailData.Rows[0][0].ToString();
+                if (string.IsNullOrEmpty(from))
+                {
+                    return BadRequest("From Email not found");
+                }
+                string passkey = clsEncryptDecrypt.Decrypt(dtMailData.Rows[1][0].ToString());
+                string strsmtpServer= dtMailData.Rows[3][0].ToString();
+
+                //var cfg = System.Configuration.ConfigurationManager.AppSettings;
+                //string from = cfg["MailFrom"];
+                //using (var msg = new System.Net.Mail.MailMessage())
+                //{
+                //    msg.From = new System.Net.Mail.MailAddress(from);
+                //    foreach (var e in emails) msg.To.Add(e);
+                //    msg.Subject = (string.IsNullOrWhiteSpace(req.ReportName) ? "Report" : req.ReportName) + " - Excel Export";
+                //    msg.Body = "Please find the attached report.";
+                //    msg.Attachments.Add(new System.Net.Mail.Attachment(fullPath));
+                //    using (var smtp = new System.Net.Mail.SmtpClient(strsmtpServer))
+                //    {
+                //        smtp.EnableSsl = string.Equals(cfg["MailEnableSsl"], "true", StringComparison.OrdinalIgnoreCase);
+                //        if (!string.IsNullOrEmpty(cfg["MailUser"]))
+                //            smtp.Credentials = new NetworkCredential(cfg["MailUser"], cfg["MailPassword"]);
+                //        smtp.Send(msg);
+                //    }
+                //}
+                //Mail Triggering
+                string MailBody = "Dear Sir/Madam,<br/> Please find the requested report attached for your reference.";
+                using (MailMessage mail = new MailMessage())
+                {
+                    using (SmtpClient SmtpServer = new SmtpClient(strsmtpServer))//"smtp.gmail.com"
+                    {
+                        using (Attachment attachment = new Attachment(fullPath))
+                        {
+
+                            mail.From = new MailAddress(from);
+                            //mail.To.Add(strToID);
+                            foreach (var e in emails) mail.To.Add(e);
+                            mail.Subject = baseName;
+                            mail.IsBodyHtml = true;
+                            mail.Body = MailBody;
+
+                            mail.Attachments.Add(attachment);
+                            SmtpServer.Port = 587;
+                            SmtpServer.Host = strsmtpServer;//"smtp.gmail.com"
+                            SmtpServer.UseDefaultCredentials = false;
+                            // Same mailbox as the server's own mails: use the protected Web.config secret
+                            // (rotated by Deploy\Rotate-Secrets.ps1). A different mailbox configured by the
+                            // company still uses the password saved in Application Config.
+
+                            SmtpServer.Credentials = new System.Net.NetworkCredential(from, passkey);
+                            SmtpServer.EnableSsl = true;
+                            SmtpServer.DeliveryMethod = SmtpDeliveryMethod.Network;
+                            SmtpServer.Send(mail);
+
+                        }
+                    }
+                    //Obj_MDI.ShowMessage("Mail Sent Successfully", GKS_BL.ToolStripInfoMsg);
+                }
+                return Ok(new { Message = "Mail sent successfully", File = savedName });
+            }
+            catch (Exception ex)
+            {
+                bl.BL_WriteErrorMsginLog("Report", "reportexport/mailexcel", ex.Message);
+                return InternalServerError(new Exception("Unable to send mail."));
+            }
+        }
+        //Excel File Location : string pdfFilePath = AppDomain.CurrentDomain.BaseDirectory + "\\reportexport\\";
     }
 }   

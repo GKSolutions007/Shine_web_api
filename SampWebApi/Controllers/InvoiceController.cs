@@ -16,6 +16,7 @@ using System.Reflection;
 using System.Text;
 using System.Web;
 using System.Web.Http;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.TreeView;
 
 namespace SampWebApi.Controllers
 {
@@ -1041,29 +1042,182 @@ namespace SampWebApi.Controllers
         [Route("api/invoice/producthistory")]
         public IHttpActionResult producthistory(string ProductID, string PartyID)
         {
-            DataTable DDT = bl.BL_ExecuteParamSP("uspGetSetInvoiceData", 14, PartyID, ProductID);
-            List<PurchaseDetail> list = new List<PurchaseDetail>();
-            for (int i = 0; i < DDT.Rows.Count; i++)
+            try
             {
-                list.Add(new PurchaseDetail
+                DataTable DDT = bl.BL_ExecuteParamSP("uspGetSetInvoiceData", 14, PartyID, ProductID);
+                List<PurchaseDetail> list = new List<PurchaseDetail>();
+                for (int i = 0; i < DDT.Rows.Count; i++)
                 {
-                    HID = DDT.Rows[i][0].ToString(),
-                    Date = DDT.Rows[i][1].ToString(),
-                    MRP = DDT.Rows[i][2].ToString(),
-                    UomQty = DDT.Rows[i][3].ToString(),
-                    UomID = DDT.Rows[i][4].ToString(),
-                    PurchasePrice = DDT.Rows[i][5].ToString(),
-                    ProdDiscPern = DDT.Rows[i][6].ToString(),
-                    TradeDiscPern = DDT.Rows[i][7].ToString(),
-                    AddnlDiscPern = DDT.Rows[i][8].ToString(),
-                    BatchNo = DDT.Rows[i][9].ToString(),
-                    PKD = DDT.Rows[i][10].ToString(),
-                    Expiry = DDT.Rows[i][11].ToString(),
-                });
+                    list.Add(new PurchaseDetail
+                    {
+                        HID = DDT.Rows[i][0].ToString(),
+                        Date = DDT.Rows[i][1].ToString(),
+                        MRP = DDT.Rows[i][2].ToString(),
+                        UomQty = DDT.Rows[i][3].ToString(),
+                        UomID = DDT.Rows[i][4].ToString(),
+                        PurchasePrice = DDT.Rows[i][5].ToString(),
+                        ProdDiscPern = DDT.Rows[i][6].ToString(),
+                        TradeDiscPern = DDT.Rows[i][7].ToString(),
+                        AddnlDiscPern = DDT.Rows[i][8].ToString(),
+                        BatchNo = DDT.Rows[i][9].ToString(),
+                        PKD = DDT.Rows[i][10].ToString(),
+                        Expiry = DDT.Rows[i][11].ToString(),
+                    });
+                }
+                return Ok(list);
             }
-            return Ok(list);
+            catch (Exception ex)
+            {
+                bl.BL_WriteErrorMsginLog("Invoice", "invoice/producthistory", ex.Message);
+            }
+            return Ok();
         }
+        [HttpGet]
+        [Route("api/invoice/pospricetypebatch")]
+        public IHttpActionResult pospricetypebatch(string BranchID, string PriceType, string ProductID, string Date,string ID)
+        {
+            try
+            {                
+                    DataTable DDT = bl.BL_ExecuteParamSP("uspGetSetInvoiceData", 41, ProductID);
+                    List<InvoiceBatchInfo> list = new List<InvoiceBatchInfo>();
+                    for (int i = 0; i < DDT.Rows.Count; i++)
+                    {
+                        DataTable dtUOM = bl.BL_ExecuteParamSP("uspGetSetInvoiceData", 5, "", DDT.Rows[i][0].ToString());
+                        List<clsPurchaseUOM> ulist = new List<clsPurchaseUOM>();
+                        for (int j = 0; j < dtUOM.Rows.Count; j++)
+                        {
+                            ulist.Add(new clsPurchaseUOM
+                            {
+                                ID = dtUOM.Rows[j][0].ToString(),
+                                Name = dtUOM.Rows[j][1].ToString(),
+                                ConvRate = dtUOM.Rows[j][2].ToString()
+                            });
+                        }
+                        List<InvoiceBatchPopup> ulistBatch = new List<InvoiceBatchPopup>();
+                        decimal AbsQty = 0.00M, AbsFreeQty = 0.00M;
 
+                        DataTable dtBatch = bl.BL_ExecuteParamSP("uspGetProdInventory", 1, BranchID, PriceType, Convert.ToDateTime(Date), DDT.Rows[i][0].ToString(), ID);
+                        if (dtBatch.Rows.Count > 0)
+                        {
+                            for (int j = 0; j < dtBatch.Rows.Count; j++)
+                            {
+                                ulistBatch.Add(new InvoiceBatchPopup
+                                {
+                                    QtyType = dtBatch.Rows[j]["QtyType"].ToString(),
+                                    QtyTag = dtBatch.Rows[j]["Tag"].ToString(),
+                                    ProdID = DDT.Rows[i]["ID"].ToString(),
+                                    BatchNo = dtBatch.Rows[j]["BatchNumber"].ToString(),
+                                    PKDDate = dtBatch.Rows[j]["PKDDate"].ToString(),
+                                    ExpiryDate = dtBatch.Rows[j]["ExpiryDate"].ToString(),
+                                    ActQty = dtBatch.Rows[j]["Qty"].ToString(),
+                                    MRP = dtBatch.Rows[j]["MRP"].ToString(),
+                                    SalesPrice = dtBatch.Rows[j]["Price"].ToString(),
+                                });
+                            }
+                            AbsQty = bl.BL_dValidation(dtBatch.Compute("sum(Qty)", "Tag = 1"));
+                            AbsFreeQty = bl.BL_dValidation(dtBatch.Compute("sum(Qty)", "Tag = 2"));
+                        }
+                    #region Discount Schemme
+                    string SchemeApply = "0";
+                        decimal dConvFact = bl.BL_dValidation(DDT.Rows[i]["SalesCR"].ToString());
+                        decimal ApplyPrice = dtBatch.Rows.Count > 0 ? bl.BL_dValidation(dtBatch.Rows[0]["Price"].ToString()) * dConvFact : 0;
+                        DataTable dtDiscScheme = new DataTable();
+                        if (SchemeApply == "1")//Go when scheme applied for selected Customer
+                            dtDiscScheme = bl.BL_ExecuteParamSP("uspGetCustWiseProdDisc", Date, ID, DDT.Rows[i][0].ToString());
+                        decimal OrgDiscPern = bl.BL_dValidation(DDT.Rows[i]["ProductDiscPerc"].ToString());
+                        decimal OrgTradeDiscPern = 0;
+                        decimal OldDiscPern = bl.BL_dValidation(DDT.Rows[i]["ProductDiscPerc"].ToString());
+                        decimal DSProdDiscPern = 0, DSProdDiscAmt = 0, DSTradeDiscPern = 0, DSTradeDiscAmt = 0;
+                        if (dtDiscScheme.Rows.Count > 0)
+                        {
+                            DSProdDiscPern = bl.BL_dValidation(dtDiscScheme.Rows[0][2]);
+                            DSProdDiscAmt = bl.BL_dValidation(dtDiscScheme.Rows[0][3]) * dConvFact;
+                            DSTradeDiscPern = bl.BL_dValidation(dtDiscScheme.Rows[0][4]);
+                            DSTradeDiscAmt = bl.BL_dValidation(dtDiscScheme.Rows[0][5]) * dConvFact;
+                            int ReplaceExists = bl.BL_nValidation(dtDiscScheme.Rows[0][1]);
+                            bool SalesTradeDiscbeforeProdDisc = bl.BL_nValidation(dtDiscScheme.Rows[0]["SalesTradeDiscbeforeProdDisc"]) == 1;
+
+                            decimal PDiscAmt = 0, dTradPernfromAmt = 0, dProdPernfromAmt = 0;
+                            if (ReplaceExists == 1)//Replay exists
+                            {
+                                PDiscAmt = (ApplyPrice * DSProdDiscPern) / 100;
+                            }
+                            else
+                            {
+                                PDiscAmt = (ApplyPrice * (DSProdDiscPern + OldDiscPern)) / 100;
+                            }
+                            if (DSTradeDiscAmt > 0)
+                            {
+                                if (ApplyPrice > 0)
+                                    dTradPernfromAmt = SalesTradeDiscbeforeProdDisc ? bl.BL_dValidation((DSTradeDiscAmt / (ApplyPrice)) * 100) :
+                                        bl.BL_dValidation((DSTradeDiscAmt / (ApplyPrice - PDiscAmt - DSProdDiscAmt)) * 100);
+                                else
+                                    dTradPernfromAmt = 0;
+                            }
+                            if (DSProdDiscAmt > 0)
+                            {
+                                if (ApplyPrice > 0)
+                                    dProdPernfromAmt = bl.BL_dValidation((DSProdDiscAmt / ApplyPrice) * 100);
+                                else
+                                    dProdPernfromAmt = 0;
+                            }
+                            if (ReplaceExists == 1)//Replay exists
+                            {
+                                OrgDiscPern = DSProdDiscPern;
+                                OrgTradeDiscPern = DSTradeDiscPern + dTradPernfromAmt;
+                            }
+                            else
+                            {
+                                OrgDiscPern = dProdPernfromAmt + DSProdDiscPern + OldDiscPern;
+                                OrgTradeDiscPern = DSTradeDiscPern + dTradPernfromAmt;
+                            }
+                        }
+                        #endregion
+                        list.Add(new InvoiceBatchInfo
+                        {
+                            ProdID = DDT.Rows[i]["ID"].ToString(),
+                            Code = DDT.Rows[i]["Code"].ToString(),
+                            Name = DDT.Rows[i]["Name"].ToString(),
+                            HSNCode = DDT.Rows[i]["HSNCode"].ToString(),
+                            Shinecode = DDT.Rows[i]["Shinecode"].ToString(),
+                            //ProductDiscPerc = DDT.Rows[i]["ProductDiscPerc"].ToString(),
+                            ProductDiscPerc = OrgDiscPern.ToString(),
+                            TradeDiscPerc = OrgTradeDiscPern.ToString(),
+                            BaseUomID = DDT.Rows[i]["BaseUomID"].ToString(),
+                            BaseCR = DDT.Rows[i]["BaseCR"].ToString(),
+                            PurchaseUomID = DDT.Rows[i]["PurchaseUomID"].ToString(),
+                            PurchaseCR = DDT.Rows[i]["PurchaseCR"].ToString(),
+                            SalesUomID = DDT.Rows[i]["SalesUomID"].ToString(),
+                            SalesCR = DDT.Rows[i]["SalesCR"].ToString(),
+                            SalesTaxID = DDT.Rows[i]["SalesTaxID"].ToString(),
+                            PurchasePrice = DDT.Rows[i]["PurchasePrice"].ToString(),
+                            SalesPrice = DDT.Rows[i]["SalesPrice"].ToString(),
+                            ECP = DDT.Rows[i]["ECP"].ToString(),
+                            SPLPrice = DDT.Rows[i]["SPLPrice"].ToString(),
+                            MRP = DDT.Rows[i]["MRP"].ToString(),
+                            ReturnPrice = DDT.Rows[i]["ReturnPrice"].ToString(),
+                            TaxName = DDT.Rows[i]["TaxName"].ToString(),
+                            GSTPern = DDT.Rows[i]["GST"].ToString(),
+                            IGSTPern = DDT.Rows[i]["IGST"].ToString(),
+                            TrackPKD = DDT.Rows[i]["TrackPDK"].ToString(),
+                            TrackBatch = DDT.Rows[i]["TrackBatch"].ToString(),
+                            TrackInventory = DDT.Rows[i]["TrackInventory"].ToString(),
+                            ItemTransactionPrice = DDT.Rows[i]["InvoicePrice"].ToString(),
+                            UOMList = ulist,
+                            lstInvPopup = ulistBatch,
+                            ActQty = AbsQty.ToString(),
+                            ActFreeQty = AbsFreeQty.ToString(),
+                        });
+                    }
+                    return Ok(list);
+                
+            }
+            catch (Exception ex)
+            {
+                bl.BL_WriteErrorMsginLog("Invoice", "invoice/pospricetypebatch", ex.Message);
+            }
+            return Ok();
+        }
         [HttpGet]
         [Route("api/invoice/variantdata")]
         public IHttpActionResult variantdata(string VariantType, string ID, string PartyID)
@@ -2518,17 +2672,26 @@ namespace SampWebApi.Controllers
                 DataTable dtMailData = bl.BL_ExecuteParamSP("uspGetMailId", TransID, DocID);
                 if (dtMailData.Rows.Count > 0)
                 {
-                    string PartyEmail = !string.IsNullOrEmpty(dtMailData.Rows[6][0].ToString()) ? dtMailData.Rows[6][0].ToString() : DirectEmail;
-                    if (!string.IsNullOrEmpty(PartyEmail))
+                    string PartyEmail = !string.IsNullOrEmpty(dtMailData.Rows[6][0].ToString()) ? dtMailData.Rows[6][0].ToString() : "";//DirectEmail
+                    if (!string.IsNullOrEmpty(DirectEmail))
                     {
                         PrintBase PB = new PrintBase { GKS_BL = bl };
-                        PB.SendEmail(Convert.ToInt32(TransID), Convert.ToInt32(DocID), PartyEmail, Convert.ToInt32(ConfigID));
+                        PB.SendEmail(Convert.ToInt32(TransID), Convert.ToInt32(DocID), DirectEmail, Convert.ToInt32(ConfigID));
 
                         list.Add(new SaveMessage()
                         {
                             ID = 0.ToString(),
                             MsgID = "0",
                             Message = "Mail Send Successfully"
+                        });
+                    }
+                    else if (!string.IsNullOrEmpty(PartyEmail))
+                    {
+                        list.Add(new SaveMessage()
+                        {
+                            ID = PartyEmail,
+                            MsgID = "2",
+                            Message = "Mail ID Fetched"
                         });
                     }
                     else
@@ -2621,9 +2784,11 @@ namespace SampWebApi.Controllers
                 DataTable dtWhatsappData = bl.BL_ExecuteParamSP("uspWhatsappmessagecontent", TransID, DocID, APIURL);
                 if (dtWhatsappData.Rows.Count > 0)
                 {
-                    string PartyMobile = !string.IsNullOrEmpty(dtWhatsappData.Rows[0][0].ToString()) ? dtWhatsappData.Rows[0][0].ToString() : DirectMobNo;
-                    if (!string.IsNullOrEmpty(PartyMobile))
+                    string PartyMobile = !string.IsNullOrEmpty(dtWhatsappData.Rows[0][0].ToString()) ? dtWhatsappData.Rows[0][0].ToString() : "";
+                    //
+                    if (!string.IsNullOrEmpty(DirectMobNo))
                     {
+                        PartyMobile = DirectMobNo;
                         PartyMobile = PartyMobile.Length == 10 ? "91" + PartyMobile : PartyMobile;
                         string WAMessage = dtWhatsappData.Rows[0][2].ToString();
                         string DocValue = dtWhatsappData.Rows[0][1].ToString();
@@ -2640,6 +2805,15 @@ namespace SampWebApi.Controllers
                             MsgID = "0",
                             Message = WAMessage,
                             RowID = PartyMobile
+                        });
+                    }
+                    else if (!string.IsNullOrEmpty(PartyMobile))
+                    {
+                        list.Add(new SaveMessage()
+                        {
+                            ID = PartyMobile,
+                            MsgID = "2",
+                            Message = "Party Mobile No Fetched"
                         });
                     }
                     else
