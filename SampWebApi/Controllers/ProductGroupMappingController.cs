@@ -62,5 +62,43 @@ namespace SampWebApi.Controllers
             }
             return Ok();
         }
+
+        [HttpPost]
+        [Route("api/productgroup/save")]
+        public IHttpActionResult SaveProductGroup(ProductGroupMappingModel model)
+        {
+            short groupID;
+            if (model == null || !short.TryParse(model.ProductGroupID, out groupID) || string.IsNullOrEmpty(model.ProductID))
+                return BadRequest("Select a product group and at least one product");
+
+            try
+            {
+                bl.BL_ExecuteParamSP("uspSaveProductGroupMapping",
+                    model.ProductGroupID, model.ProductID, model.UserID);
+                return Ok("Saved");
+            }
+            catch(Exception ex)
+            {
+                bl.BL_WriteErrorMsginLog("AllMaster", "productgroup/save", ex.Message);
+                return InternalServerError(ex);
+            }
+        }
+
+        [HttpGet]
+        [Route("api/productgroup/getmapped")]
+        public IHttpActionResult GetMappedItems(short ProductGroupID)
+        {
+            try
+            {
+                return Ok(bl.BL_ExecuteParamSP("uspGetProductGroupMappedItems", ProductGroupID));
+            }
+            catch(Exception ex)
+            {
+                bl.BL_WriteErrorMsginLog("AllMaster", "productgroup/getmapped", ex.Message);
+                return InternalServerError(ex);
+            }
+          
+        }
+        
     }
 }
