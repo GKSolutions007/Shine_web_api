@@ -1,4 +1,5 @@
 ﻿using Newtonsoft.Json;
+using Org.BouncyCastle.Ocsp;
 using SampWebApi.BuisnessLayer;
 using SampWebApi.Models;
 using SampWebApi.Printing;
@@ -2677,6 +2678,7 @@ namespace SampWebApi.Controllers
                     {
                         PrintBase PB = new PrintBase { GKS_BL = bl };
                         PB.SendEmail(Convert.ToInt32(TransID), Convert.ToInt32(DocID), DirectEmail, Convert.ToInt32(ConfigID));
+                        bl.BL_ExecuteParamSP("uspCreateMailMaster", DirectEmail, 2);
 
                         list.Add(new SaveMessage()
                         {

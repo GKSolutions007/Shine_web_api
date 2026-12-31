@@ -791,6 +791,8 @@ namespace SampWebApi.Controllers
             public string FileName { get; set; }
             public string FileBase64 { get; set; }
             public string ReportName { get; set; }
+            public string Addinmaster { get; set; }
+            public string UserID { get; set; }
         }
 
         [HttpPost]
@@ -801,7 +803,7 @@ namespace SampWebApi.Controllers
             {
                 if (req == null || string.IsNullOrWhiteSpace(req.ToEmails) || string.IsNullOrWhiteSpace(req.FileBase64))
                     return BadRequest("Email address and Excel data are required.");
-
+                
                 var emails = req.ToEmails.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
                     .Select(e => e.Trim()).Where(e => e.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 var emailRegex = new System.Text.RegularExpressions.Regex(@"^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$");
@@ -847,6 +849,14 @@ namespace SampWebApi.Controllers
                 //        smtp.Send(msg);
                 //    }
                 //}
+
+                #region Create Mail Master
+                string BindAllEmail = "";
+                foreach (var e in emails)
+                    BindAllEmail += e + ",";
+                bl.BL_ExecuteParamSP("uspCreateMailMaster", BindAllEmail, req.UserID);
+                #endregion
+
                 //Mail Triggering
                 string MailBody = "Dear Sir/Madam,<br/> Please find the requested report attached for your reference.";
                 using (MailMessage mail = new MailMessage())

@@ -1,9 +1,15 @@
-﻿using SampWebApi.BuisnessLayer;
+﻿using Org.BouncyCastle.Ocsp;
+using SampWebApi.BuisnessLayer;
+using SampWebApi.DALHelper;
+using Shinewebprint;
+using Spire.Pdf;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
+using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.Drawing.Printing;
 using System.IO;
 using System.Linq;
@@ -11,16 +17,11 @@ using System.Net;
 using System.Net.Mail;
 using System.Printing;
 using System.Runtime.Remoting.Messaging;
+using System.Security.Cryptography;
 using System.Text;
 using System.Web;
 using System.Windows.Forms;
-using Shinewebprint;
-using Spire.Pdf;
-using SampWebApi.DALHelper;
 using Zen.Barcode;
-using System.Drawing.Imaging;
-using System.Security.Cryptography;
-using System.Diagnostics;
 namespace SampWebApi.Printing
 {
     public class PrintBase
@@ -1162,7 +1163,13 @@ Warm regards,<br/>
 📞 <b>" + CompMobNo + @"</b><br/>
 📧 <b>"+ CompEMail + @"</b>";
                                     mail.From = new MailAddress(strFromId);
-                                    mail.To.Add(strToID);
+                                    var emails = strToID.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(e => e.Trim()).Where(e => e.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                                    var emailRegex = new System.Text.RegularExpressions.Regex(@"^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$");
+                                    if (emails.Count == 0 || emails.Any(e => !emailRegex.IsMatch(e)))
+                                        return;
+                                    //mail.To.Add(strToID);
+                                    foreach (var e in emails) mail.To.Add(e);
                                     mail.Subject = strSubject;
                                     mail.IsBodyHtml = true;
                                     mail.Body = MailBody;
